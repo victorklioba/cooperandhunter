@@ -1,0 +1,32 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import ProductGrid from '../../../components/ProductGrid.astro';
+import ContactCta from '../../../components/ContactCta.astro';
+import { categories, type Category } from '../../../lib/catalog';
+import { url } from '../../../lib/site';
+
+export function getStaticPaths() {
+  return categories.map((c) => ({ params: { category: c.slug }, props: { c } }));
+}
+const { c } = Astro.props as { c: Category };
+const ld = {
+  '@context': 'https://schema.org', '@type': 'ItemList', name: c.title,
+  itemListElement: c.products.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(url(`/product/${p.slug}/`), Astro.site).href, name: p.name })),
+};
+---
+<Base title={`${c.title} Cooper&Hunter купити у Львові`} description={c.description} image={`/img/site/${c.image}.webp`} jsonLd={ld}>
+  <div class="container-x">
+    <Breadcrumbs items={[{ label: 'Каталог', href: '/catalog/' }, { label: c.title }]} />
+    <h1 class="text-3xl font-extrabold text-slate-900 sm:text-4xl">{c.title} Cooper&Hunter</h1>
+    <p class="mt-2 max-w-3xl text-slate-600">{c.description}</p>
+    {c.series.length > 0 && (
+      <div class="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
+        <span class="chip chip-active">Усі серії</span>
+        {c.series.filter((s) => s.products.length).map((s) => <a href={url(`/catalog/${c.slug}/${s.slug}/`)} class="chip">{s.title} <span class="ml-1.5 text-xs text-slate-400">{s.products.length}</span></a>)}
+      </div>
+    )}
+    <div class="mt-6"><ProductGrid items={c.products} /></div>
+    <div class="mt-12"><ContactCta /></div>
+  </div>
+</Base>

@@ -1,0 +1,24 @@
+{
+  "name": "cooperandhunter-lviv",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Фірмовий магазин Cooper&Hunter у Львові. Новий фронтенд (Astro + Tailwind) для GitHub Pages.",
+  "scripts": {
+    "fetch:catalog": "node scripts/fetch-catalog.mjs",
+    "dev": "astro dev",
+    "build": "node scripts/fetch-catalog.mjs && astro build && node scripts/postbuild.mjs",
+    "build:offline": "astro build && node scripts/postbuild.mjs",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
+}

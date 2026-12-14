@@ -1,0 +1,31 @@
+---
+import Page from '../layouts/Page.astro';
+import Icon from '../components/Icon.astro';
+import MapEmbed from '../components/MapEmbed.astro';
+import { SITE, url } from '../lib/site';
+---
+<Page title="Контакти фірмового магазину Cooper&Hunter у Львові" h1="Контакти" crumb="Контакти" description="Фірмовий магазин Cooper&Hunter у Львові: вул. Калнишевського, 16/1, тел. (068) 310-15-65. Кондиціонери з офіційною гарантією." lead="Кондиціонери Cooper&Hunter з офіційною гарантією. Телефонуйте або приходьте до нашого офісу." cta={false}>
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-[380px_1fr]">
+    <div class="space-y-4">
+      <div class="card p-5">
+        <p class="text-sm font-semibold text-slate-500">Продаж і консультації</p>
+        <ul class="mt-2 space-y-2">
+          {SITE.phones.map((p) => <li><a href={`tel:${p.tel}`} class="flex items-center gap-2 text-lg font-bold text-brand-700"><Icon name="phone" />{p.label}</a></li>)}
+        </ul>
+      </div>
+      <div class="card p-5">
+        <p class="text-sm font-semibold text-slate-500">Сервіс і гарантія</p>
+        <ul class="mt-2 space-y-3">
+          {SITE.service.map((p) => <li><a href={`tel:${p.tel}`} class="font-bold text-brand-700">{p.label}</a><p class="text-sm text-slate-500">{p.note}</p></li>)}
+        </ul>
+      </div>
+      <div class="card space-y-3 p-5">
+        <p class="flex gap-3"><Icon name="pin" class="h-5 w-5 shrink-0 text-brand-600" /><span><b>{SITE.address}</b><br /><a href={SITE.mapLink} target="_blank" rel="noopener" class="text-sm text-brand-600 underline">Прокласти маршрут</a></span></p>
+        <p class="flex gap-3"><Icon name="clock" class="h-5 w-5 shrink-0 text-brand-600" />{SITE.hours}</p>
+        <p class="flex gap-3"><Icon name="facebook" class="h-5 w-5 shrink-0 text-brand-600" /><a href={SITE.facebook} target="_blank" rel="noopener" class="text-brand-600 underline">Наша спільнота у Facebook</a></p>
+      </div>
+      <a href={url('/backcall/')} class="btn-primary w-full"><Icon name="mail" />Написати повідомлення</a>
+    </div>
+    <MapEmbed />
+  </div>
+</Page>
