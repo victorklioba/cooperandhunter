@@ -2,138 +2,198 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import ProductCard from '../components/ProductCard.astro';
-import ContactCta from '../components/ContactCta.astro';
 import { categories, products, byPrice } from '../lib/catalog';
-import { SITE, url } from '../lib/site';
+import { SITE, url, formatUah } from '../lib/site';
 
+const wall = categories.find((c) => c.slug === 'nastinni-kondytsionery')!;
 const popular = ['vital', 'veritas', 'arctic', 'daytona']
-  .map((s) => products.filter((p) => p.seriesSlug === s && p.inStock).sort(byPrice)[0])
+  .map((s) => wall.products.filter((p) => p.seriesSlug === s && p.inStock).sort(byPrice)[0])
   .filter(Boolean);
-const slides = [
-  { img: '/img/site/cooper-promo4.webp', alt: 'Теплові насоси Cooper&Hunter на фреоні R32', href: '/catalog/nastinni-kondytsionery/' },
-  { img: '/img/site/cooper-promo5.webp', alt: 'Кондиціонери Cooper&Hunter', href: '/catalog/' },
-  { img: '/img/site/cooper-promo1.webp', alt: 'Акції Cooper&Hunter', href: '/catalog/' },
-];
-const perks = [
-  { icon: 'shield', title: 'Офіційна гарантія', text: '2 роки від виробника, до 5 років із нашим сервісом' },
-  { icon: 'wrench', title: 'Власний монтаж', text: 'Штатні сертифіковані монтажники, товстостінна мідь' },
-  { icon: 'snow', title: 'Сервісний центр', text: 'Авторизований сервіс C&H у Львові та Тернополі' },
-  { icon: 'truck', title: 'Склад у Львові', text: 'Більшість моделей в наявності, швидка доставка' },
-];
+const inStock = products.filter((p) => p.inStock).length;
+const minPrice = (list: typeof products) => Math.min(...list.map((p) => p.price).filter((n) => n > 0));
+
+// Шкала обігріву: які серії настінних кондиціонерів гріють до якої температури
+const heatGroups = [-30, -25, -15].map((t) => ({
+  t,
+  series: wall.series.filter((s) => {
+    const mins = s.products.map((p) => p.heatMin).filter((n): n is number => n != null);
+    return mins.length && Math.min(...mins) === t;
+  }),
+}));
+const pos = (t: number) => ((t + 30) / 84) * 100; // шкала від -30 до +54
+const areas = [20, 25, 35, 50, 70];
 ---
-<Base title="Cooper&Hunter | Кондиціонери у Львові з монтажем | Фірмовий магазин" description="Офіційний представник Cooper&Hunter у Львові. Кондиціонери, мульти-спліт системи, теплові насоси та осушувачі з установкою. Гарантія, сервіс, професійна консультація.">
-  <section class="bg-gradient-to-b from-white to-slate-50">
-    <div class="container-x grid grid-cols-1 items-center gap-8 py-8 lg:grid-cols-[1.05fr_1fr] lg:py-14">
-      <div>
-        <span class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">Офіційний дистриб'ютор Cooper&Hunter</span>
-        <h1 class="mt-4 text-3xl leading-tight font-extrabold text-slate-900 sm:text-4xl lg:text-5xl">Кондиціонери Cooper&Hunter у Львові <span class="text-brand-600">з монтажем і гарантією</span></h1>
-        <p class="mt-4 max-w-xl text-base text-slate-600 sm:text-lg">Компанія Еко-СТ підбирає, доставляє та встановлює кліматичну техніку Cooper&Hunter у Львівській та Тернопільській областях. Від консультації до сервісу після гарантії.</p>
-        <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-          <a href={url('/catalog/')} class="btn-primary text-base">Перейти до каталогу <Icon name="chevron" class="h-4 w-4" /></a>
-          <a href={`tel:${SITE.phones[0].tel}`} class="btn-ghost text-base"><Icon name="phone" />{SITE.phones[0].label}</a>
+<Base title="Cooper&Hunter | Кондиціонери у Львові з монтажем | Фірмовий салон" description="Фірмовий салон Cooper&Hunter у Львові: кондиціонери, мульти-спліт системи, теплові насоси та осушувачі з установкою. Офіційна гарантія, власний монтаж і сервіс.">
+  <!-- Hero -->
+  <section class="border-b border-line">
+    <div class="container-x grid grid-cols-1 lg:grid-cols-[1fr_1.1fr]">
+      <div class="flex flex-col justify-center py-10 lg:py-20 lg:pr-14">
+        <p class="eyebrow">Фірмовий салон · Львів, Калнишевського, 16/1</p>
+        <h1 class="mt-5 text-[2.35rem] leading-[1.04] font-semibold sm:text-6xl lg:text-[3.6rem] xl:text-[4rem]">
+          Кондиціонери Cooper&Hunter <span class="text-mute">з монтажем і сервісом у Львові</span>
+        </h1>
+        <p class="mt-6 max-w-lg text-[17px] leading-relaxed text-ink-2">Еко-СТ, офіційний дистриб'ютор бренду. Підберемо потужність, привеземо зі складу у Львові, встановимо своєю бригадою і обслуговуватимемо після гарантії.</p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <a href={url('/catalog/')} class="btn-primary">Дивитися каталог <Icon name="chevron" class="h-4 w-4" /></a>
+          <a href={`tel:${SITE.phones[0].tel}`} class="btn-ghost"><Icon name="phone" class="h-4 w-4" /><span class="mono">{SITE.phones[0].label}</span></a>
         </div>
-        <dl class="mt-8 grid max-w-md grid-cols-3 gap-4 text-center">
-          <div class="card p-3"><dt class="text-xs text-slate-500">моделей</dt><dd class="text-2xl font-bold text-slate-900">{products.length}</dd></div>
-          <div class="card p-3"><dt class="text-xs text-slate-500">в наявності</dt><dd class="text-2xl font-bold text-emerald-600">{products.filter((p) => p.inStock).length}</dd></div>
-          <div class="card p-3"><dt class="text-xs text-slate-500">гарантія</dt><dd class="text-2xl font-bold text-slate-900">до 5 р.</dd></div>
+        <dl class="mt-12 grid grid-cols-3 border-t border-line pt-5">
+          <div><dt class="eyebrow">У каталозі</dt><dd class="mt-1 text-2xl font-semibold sm:text-3xl">{products.length}</dd></div>
+          <div class="border-l border-line pl-4"><dt class="eyebrow">На складі</dt><dd class="mt-1 text-2xl font-semibold text-ok sm:text-3xl">{inStock}</dd></div>
+          <div class="border-l border-line pl-4"><dt class="eyebrow">Гарантія</dt><dd class="mt-1 text-2xl font-semibold sm:text-3xl">5 р.</dd></div>
         </dl>
       </div>
-      <div class="relative">
-        <div class="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl shadow-lg" data-slider>
-          {slides.map((s, i) => (
-            <a href={url(s.href)} class="w-full shrink-0 snap-center">
-              <img src={url(s.img)} alt={s.alt} width="1280" height="400" class="aspect-[16/5] w-full object-cover" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} />
-            </a>
+      <figure class="relative -mx-4 sm:-mx-6 lg:mx-0 lg:-mr-10">
+        <img src={url('/img/site/showroom-wall.webp')} alt="Стенд кондиціонерів Cooper&Hunter у салоні на Калнишевського" width="1280" height="771" fetchpriority="high" class="h-full max-h-[340px] w-full object-cover sm:max-h-[460px] lg:max-h-none" />
+        <figcaption class="mono absolute bottom-3 left-4 bg-paper/90 px-2.5 py-1 text-[11px] text-ink-2 lg:left-auto lg:right-6">Наш салон: живі зразки всіх серій</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Шкала обігріву -->
+  <section class="container-x py-16 lg:py-24">
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[320px_1fr] lg:gap-16">
+      <div>
+        <p class="eyebrow">01 · Обігрів узимку</p>
+        <h2 class="mt-3 text-3xl leading-tight font-semibold sm:text-4xl">До якої температури гріє кожна серія</h2>
+        <p class="mt-4 text-ink-2">Інверторні кондиціонери Cooper&Hunter працюють як тепловий насос. Оберіть серію за найхолоднішою зимою, на яку розраховуєте.</p>
+      </div>
+      <div class="self-end">
+        <div class="relative">
+          <div class="thermo h-2.5 rounded-full"></div>
+          <div class="mono mt-2 flex justify-between text-[11px] text-mute"><span>-30°</span><span>-15°</span><span>0°</span><span>+15°</span><span>+30°</span><span>+54°</span></div>
+        </div>
+        <ol class="mt-8 divide-y divide-line border-y border-line">
+          {heatGroups.filter((g) => g.series.length).map((g) => (
+            <li class="grid grid-cols-[72px_1fr] items-baseline gap-4 py-4 sm:grid-cols-[96px_1fr]">
+              <span class="mono text-2xl font-medium text-cold sm:text-3xl">{g.t}°</span>
+              <span class="flex flex-wrap gap-x-4 gap-y-1.5">
+                {g.series.map((s) => <a href={url(`/catalog/${wall.slug}/${s.slug}/`)} class="text-[17px] text-ink underline decoration-line underline-offset-[6px] hover:decoration-ink">{s.title}</a>)}
+              </span>
+            </li>
           ))}
-        </div>
-        <div class="mt-3 flex justify-center gap-2" data-slider-dots>
-          {slides.map((_, i) => <button type="button" class="h-2 w-6 rounded-full bg-slate-300 aria-[current=true]:bg-brand-600" aria-label={`Слайд ${i + 1}`} data-i={i} aria-current={i === 0 ? 'true' : 'false'}></button>)}
-        </div>
+        </ol>
+        <p class="mt-3 text-sm text-mute">Охолодження працює при спеці до +43...+54 °C залежно від серії.</p>
       </div>
     </div>
   </section>
 
-  <section class="container-x py-10">
-    <div class="flex items-end justify-between gap-4">
-      <h2 class="text-2xl font-bold text-slate-900 sm:text-3xl">Каталог</h2>
-      <a href={url('/catalog/')} class="text-sm font-semibold text-brand-600 hover:underline">Усі категорії</a>
-    </div>
-    <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-      {categories.map((c) => (
-        <a href={url(`/catalog/${c.slug}/`)} class="card group flex flex-col overflow-hidden transition hover:shadow-md">
-          <div class="aspect-[4/3] bg-white p-3"><img src={url(`/img/site/${c.image}.webp`)} alt={c.title} loading="lazy" width="600" height="450" class="h-full w-full object-contain transition group-hover:scale-105" /></div>
-          <div class="border-t border-slate-100 p-3 sm:p-4">
-            <h3 class="text-sm leading-snug font-semibold text-slate-900 sm:text-base">{c.title}</h3>
-            <p class="mt-0.5 text-xs text-slate-500">{c.products.length} моделей</p>
-          </div>
-        </a>
-      ))}
-      <a href={url('/docs/cooper-hunter-catalog-2025.pdf')} target="_blank" rel="noopener" class="card group flex flex-col overflow-hidden bg-brand-50 transition hover:shadow-md">
-        <div class="aspect-[4/3] p-3"><img src={url('/img/site/catalog-2025.webp')} alt="Каталог Cooper&Hunter 2025" loading="lazy" class="h-full w-full object-contain" /></div>
-        <div class="border-t border-brand-100 p-3 sm:p-4">
-          <h3 class="text-sm font-semibold text-brand-700 sm:text-base">Каталог 2025</h3>
-          <p class="mt-0.5 text-xs text-slate-500">PDF, усі серії</p>
-        </div>
-      </a>
+  <!-- Підбір за площею -->
+  <section class="bg-paper-2">
+    <div class="container-x flex flex-col gap-6 py-10 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p class="eyebrow">02 · Швидкий підбір</p>
+        <h2 class="mt-2 text-2xl font-semibold sm:text-3xl">Яка площа кімнати?</h2>
+      </div>
+      <div class="grid grid-cols-5 gap-2 sm:flex">
+        {areas.map((a) => (
+          <a href={url(`/catalog/${wall.slug}/?area=${a}`)} class="flex flex-col items-center justify-center rounded-[3px] border border-ink/15 bg-paper py-3 transition-colors hover:border-ink hover:bg-ink hover:text-white sm:w-28 sm:py-4">
+            <span class="mono text-xl font-medium sm:text-2xl">{a}</span><span class="text-[11px] opacity-70">м²</span>
+          </a>
+        ))}
+      </div>
     </div>
   </section>
 
-  <section class="container-x py-6">
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {perks.map((p) => (
-        <div class="card flex gap-4 p-5">
-          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Icon name={p.icon} class="h-6 w-6" /></span>
-          <div><h3 class="font-semibold text-slate-900">{p.title}</h3><p class="mt-1 text-sm text-slate-600">{p.text}</p></div>
-        </div>
-      ))}
+  <!-- Каталог-індекс -->
+  <section class="container-x py-16 lg:py-24">
+    <div class="flex items-end justify-between gap-4">
+      <div>
+        <p class="eyebrow">03 · Каталог</p>
+        <h2 class="mt-3 text-3xl font-semibold sm:text-4xl">Що ми продаємо і встановлюємо</h2>
+      </div>
+      <a href={url('/docs/cooper-hunter-catalog-2025.pdf')} target="_blank" rel="noopener" class="hidden text-sm text-ink-2 underline underline-offset-4 hover:text-ink sm:block">Каталог 2025, PDF</a>
     </div>
+    <ul class="mt-10 border-t border-ink">
+      {categories.map((c, i) => (
+        <li class="border-b border-line">
+          <a href={url(`/catalog/${c.slug}/`)} class="group grid grid-cols-[28px_1fr_auto] items-center gap-3 py-4 sm:grid-cols-[48px_96px_1fr_auto_auto] sm:gap-6 sm:py-5">
+            <span class="mono text-[12px] text-mute">{String(i + 1).padStart(2, '0')}</span>
+            <span class="hidden h-16 w-24 overflow-hidden bg-paper-2 sm:block"><img src={url(`/img/site/${c.image}.webp`)} alt="" loading="lazy" class="img-multiply h-full w-full object-contain p-1.5" /></span>
+            <span>
+              <span class="block text-[1.15rem] leading-tight font-medium transition-colors group-hover:text-cold sm:text-2xl">{c.title}</span>
+              <span class="mt-1 block text-[13px] text-mute">{c.series.length ? c.series.filter((s) => s.products.length).map((s) => s.title.replace('Внутрішні блоки ', '')).slice(0, 5).join(', ') + (c.series.length > 5 ? '...' : '') : c.description.split(':')[0].split('.')[0]}</span>
+            </span>
+            <span class="mono hidden text-right text-[13px] text-mute sm:block">{c.products.length} мод.</span>
+            <span class="text-right"><span class="block text-[11px] text-mute">від</span><span class="mono text-[15px] font-medium whitespace-nowrap">{formatUah(minPrice(c.products))}</span></span>
+          </a>
+        </li>
+      ))}
+    </ul>
   </section>
 
   {popular.length > 0 && (
-    <section class="container-x py-10">
-      <h2 class="text-2xl font-bold text-slate-900 sm:text-3xl">Популярні інверторні моделі</h2>
-      <p class="mt-1 text-slate-600">Найдоступніші моделі популярних серій, які є на складі.</p>
-      <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    <section class="container-x pb-16 lg:pb-24">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="eyebrow">04 · Часто купують</p>
+          <h2 class="mt-3 text-3xl font-semibold sm:text-4xl">Інвертори для квартири</h2>
+        </div>
+        <a href={url(`/catalog/${wall.slug}/`)} class="text-sm text-ink-2 underline underline-offset-4 hover:text-ink">Усі настінні</a>
+      </div>
+      <div class="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
         {popular.map((p) => <ProductCard p={p!} />)}
       </div>
     </section>
   )}
 
-  <section class="container-x py-10">
-    <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
-      <img src={url('/img/site/store.webp')} alt="Фірмовий магазин Cooper&Hunter" loading="lazy" class="w-full rounded-3xl object-cover shadow-sm lg:max-h-[520px]" />
-      <div class="prose-ch">
-        <h2 class="!mt-0">Фірмовий магазин Cooper&Hunter в Україні</h2>
-        <p>Компанія <strong>Еко-СТ</strong> є офіційним дистриб'ютором <a href={url('/about/')}>Cooper&Hunter</a> з продажу кліматичної техніки в Україні. Ми також забезпечуємо професійний <a href={url('/installation/')}>монтаж</a> кондиціонерів і мульти-спліт систем у Львівській та Тернопільській областях.</p>
-        <p>Наша місія: правильний підбір, доставка та монтаж кондиціонерів. Звертаючись до нас, ви отримуєте повний набір послуг від продажу до встановлення, гарантійного та післягарантійного <a href={url('/warranty/')}>обслуговування</a>.</p>
-        <ul>
-          <li>Висока енергоефективність: економія на рахунках за електроенергію.</li>
-          <li>Якість і надійність: техніка служить довго і потребує мінімального обслуговування.</li>
-          <li>Широкий асортимент: кондиціонери, теплові насоси, мульти-спліт системи, осушувачі.</li>
-          <li>Технічна підтримка з установки та сервісу.</li>
-        </ul>
-        <p>Ми пропонуємо тільки оригінальні товари бренду, повний асортимент Cooper&Hunter, якісну підтримку до та після продажу і регулярні акції на топ-моделі.</p>
+  <!-- Монтаж і сервіс -->
+  <section class="bg-ink text-white">
+    <div class="container-x grid grid-cols-1 lg:grid-cols-3">
+      <div class="border-b border-white/10 py-10 lg:border-r lg:border-b-0 lg:py-14 lg:pr-10">
+        <p class="eyebrow !text-[#8a8f95]">Монтаж</p>
+        <p class="mono mt-4 text-4xl font-medium">8 500 грн</p>
+        <p class="mt-3 text-[15px] leading-relaxed text-[#b9bcc0]">Стандартний монтаж моделі 09 або 12: три метри траси, отвір, кронштейни. Ставлять наші штатні монтажники, мідь товстостінна.</p>
+        <a href={url('/installation/')} class="mt-5 inline-block text-sm underline underline-offset-4">Що входить у монтаж</a>
+      </div>
+      <div class="border-b border-white/10 py-10 lg:border-r lg:border-b-0 lg:px-10 lg:py-14">
+        <p class="eyebrow !text-[#8a8f95]">Гарантія</p>
+        <p class="mono mt-4 text-4xl font-medium">2 + 3 роки</p>
+        <p class="mt-3 text-[15px] leading-relaxed text-[#b9bcc0]">Два роки офіційної гарантії Cooper&Hunter. Ще три, якщо раз на рік обслуговуєтесь у нашому сервісі.</p>
+        <a href={url('/warranty/')} class="mt-5 inline-block text-sm underline underline-offset-4">Умови гарантії</a>
+      </div>
+      <div class="py-10 lg:py-14 lg:pl-10">
+        <p class="eyebrow !text-[#8a8f95]">Сервіс і чистка</p>
+        <a href={`tel:${SITE.service[0].tel}`} class="mono mt-4 block text-4xl font-medium hover:text-[#9fb6e6]">{SITE.service[0].label}</a>
+        <p class="mt-3 text-[15px] leading-relaxed text-[#b9bcc0]">Чистка блоків, дренаж, заправка фреоном. Обслуговуємо й кондиціонери інших брендів.</p>
+        <a href={url('/warranty/')} class="mt-5 inline-block text-sm underline underline-offset-4">Сервісний центр</a>
       </div>
     </div>
   </section>
 
-  <section class="container-x py-6"><ContactCta /></section>
+  <!-- Салон -->
+  <section class="container-x py-16 lg:py-24">
+    <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
+      <img src={url('/img/site/showroom-lounge.webp')} alt="Зона консультацій у салоні Cooper&Hunter, Львів" loading="lazy" width="1280" height="771" class="w-full rounded-[4px] object-cover" />
+      <div>
+        <p class="eyebrow">05 · Салон</p>
+        <h2 class="mt-3 text-3xl leading-tight font-semibold sm:text-4xl">Приходьте подивитися наживо</h2>
+        <p class="mt-4 text-ink-2">У салоні змонтовані робочі зразки настінних серій, пульти і термостати. Можна порівняти дизайн, послухати, як тихо працює внутрішній блок, і одразу домовитися про замір.</p>
+        <dl class="mt-8 divide-y divide-line border-y border-line text-[15px]">
+          <div class="grid grid-cols-[110px_1fr] py-3"><dt class="text-mute">Адреса</dt><dd>{SITE.address}</dd></div>
+          <div class="grid grid-cols-[110px_1fr] py-3"><dt class="text-mute">Графік</dt><dd>{SITE.hours}</dd></div>
+          <div class="grid grid-cols-[110px_1fr] py-3"><dt class="text-mute">Телефон</dt><dd><a href={`tel:${SITE.phones[0].tel}`} class="mono">{SITE.phones[0].label}</a></dd></div>
+        </dl>
+        <a href={SITE.mapLink} target="_blank" rel="noopener" class="btn-ghost mt-6">Прокласти маршрут</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Про компанію (SEO-текст) -->
+  <section class="container-x">
+    <div class="grid grid-cols-1 gap-8 border-t border-line pt-12 lg:grid-cols-[320px_1fr] lg:gap-16">
+      <h2 class="text-2xl font-semibold">Фірмовий магазин Cooper&Hunter в Україні</h2>
+      <div class="prose-ch columns-1 gap-12 text-[15px] lg:columns-2 [&>p]:mt-0 [&>p]:break-inside-avoid">
+        <p>Компанія <strong>Еко-СТ</strong> є офіційним дистриб'ютором <a href={url('/about/')}>Cooper&Hunter</a> з продажу кліматичної техніки в Україні і виконує професійний <a href={url('/installation/')}>монтаж</a> кондиціонерів та мульти-спліт систем у Львівській і Тернопільській областях.</p>
+        <p>Наша робота: правильний підбір, доставка і монтаж кондиціонерів. Ви отримуєте повний набір послуг від продажу до встановлення, гарантійного і післягарантійного <a href={url('/warranty/')}>обслуговування</a>.</p>
+        <p>Продукція Cooper&Hunter відома високою енергоефективністю: інверторні моделі класу A++ і вище помітно зменшують рахунки за електроенергію. Техніка надійна і потребує мінімального обслуговування.</p>
+        <p>Ми продаємо тільки оригінальну техніку бренду: настінні, касетні, канальні та підлогово-стельові кондиціонери, мульти-спліт системи, теплові насоси і осушувачі повітря, з регулярними акціями на популярні моделі.</p>
+      </div>
+    </div>
+  </section>
 
   <script>
     import { initLive } from '../scripts/live';
     initLive();
-    const track = document.querySelector<HTMLElement>('[data-slider]');
-    const dots = [...document.querySelectorAll<HTMLButtonElement>('[data-slider-dots] button')];
-    if (track && dots.length) {
-      let i = 0;
-      const go = (n: number) => { i = (n + dots.length) % dots.length; track.scrollTo({ left: track.clientWidth * i, behavior: 'smooth' }); };
-      dots.forEach((d) => d.addEventListener('click', () => go(Number(d.dataset.i))));
-      track.addEventListener('scroll', () => {
-        const n = Math.round(track.scrollLeft / track.clientWidth);
-        i = n;
-        dots.forEach((d, k) => d.setAttribute('aria-current', String(k === n)));
-      }, { passive: true });
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!document.hidden) go(i + 1); }, 6000);
-    }
   </script>
 </Base>

@@ -22,7 +22,7 @@ export function toast(message: string, kind: 'ok' | 'error' = 'ok') {
   const host = document.getElementById('toast');
   if (!host) return;
   const el = document.createElement('div');
-  el.className = `pointer-events-auto rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg transition ${kind === 'ok' ? 'bg-slate-900' : 'bg-accent-600'}`;
+  el.className = `pointer-events-auto rounded-[3px] px-4 py-3 text-sm font-medium text-white ${kind === 'ok' ? 'bg-ink' : 'bg-heat'}`;
   el.textContent = message;
   host.replaceChildren(el);
   setTimeout(() => el.remove(), 3500);

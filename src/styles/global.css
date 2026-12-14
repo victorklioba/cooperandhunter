@@ -1,45 +1,85 @@
 @import "tailwindcss";
+@import "@fontsource-variable/onest";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 
+/*
+  Візуальна мова: «шоурум + технічний паспорт».
+  Теплий папір, чорнильний текст, тонкі лінії замість тіней.
+  Синій і червоний з логотипу C&H працюють як холод і тепло.
+*/
 @theme {
-  --color-brand-50: #eef4fc;
-  --color-brand-100: #d9e6f8;
-  --color-brand-500: #2563b8;
-  --color-brand-600: #1d4f9c;
-  --color-brand-700: #173f7d;
-  --color-brand-900: #0d2449;
-  --color-accent-500: #e3262d;
-  --color-accent-600: #c81e24;
-  --color-teal-600: #12839f;
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-paper: #f3f1ec;
+  --color-paper-2: #e9e6df;
+  --color-line: #d8d3c9;
+  --color-ink: #14171a;
+  --color-ink-2: #2b3036;
+  --color-mute: #6b7077;
+  --color-cold: #1f4ea3;
+  --color-cold-2: #163b7d;
+  --color-heat: #df2a1f;
+  --color-heat-2: #b9201a;
+  --color-ok: #2f7d4f;
+  --color-warn: #a86413;
+
+  /* сумісність зі старими назвами */
+  --color-brand-50: #e8eef9;
+  --color-brand-100: #cdd9f0;
+  --color-brand-500: #2a5cb5;
+  --color-brand-600: #1f4ea3;
+  --color-brand-700: #163b7d;
+  --color-brand-900: #14171a;
+  --color-accent-500: #df2a1f;
+  --color-accent-600: #b9201a;
+
+  --font-sans: "Onest Variable", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --radius-xl: 4px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
 }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-  body { @apply bg-slate-50 text-slate-800 antialiased; }
-  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
+  body { @apply bg-paper font-sans text-ink antialiased; font-feature-settings: "ss01"; }
+  h1, h2, h3 { @apply tracking-[-0.02em] text-ink; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { @apply bg-cold text-white; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-cold; }
   img { max-width: 100%; height: auto; }
 }
 
-@utility container-x { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition active:scale-[.98] disabled:opacity-60; }
-@utility btn-primary { @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700; }
-@utility btn-accent { @apply btn bg-accent-500 text-white shadow-sm hover:bg-accent-600; }
-@utility btn-ghost { @apply btn border border-slate-300 bg-white text-slate-800 hover:border-brand-500 hover:text-brand-600; }
-@utility card { @apply rounded-2xl border border-slate-200 bg-white shadow-sm; }
-@utility input { @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none; }
-@utility label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
-@utility chip { @apply inline-flex items-center whitespace-nowrap rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm text-slate-700 hover:border-brand-500 hover:text-brand-600; }
-@utility chip-active { @apply border-brand-600 bg-brand-600 text-white hover:text-white; }
+@utility container-x { @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-10; }
+@utility mono { @apply font-mono tracking-normal; }
+@utility eyebrow { @apply font-mono text-[11px] font-medium tracking-[0.12em] text-mute uppercase; }
+@utility btn { @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-[3px] px-5 text-[15px] font-semibold transition-colors duration-150 disabled:opacity-60; }
+@utility btn-primary { @apply btn bg-ink text-white hover:bg-cold; }
+@utility btn-accent { @apply btn bg-heat text-white hover:bg-heat-2; }
+@utility btn-ghost { @apply btn border border-ink/80 bg-transparent text-ink hover:bg-ink hover:text-white; }
+@utility card { @apply rounded-[4px] border border-line bg-white; }
+@utility input { @apply min-h-12 w-full rounded-[3px] border border-line bg-white px-4 py-3 text-base text-ink placeholder:text-mute/70 focus:border-ink focus:outline-none; }
+@utility label { @apply mb-1.5 block font-mono text-[11px] font-medium tracking-[0.1em] text-mute uppercase; }
+@utility chip { @apply inline-flex min-h-10 items-center whitespace-nowrap rounded-[3px] border border-line bg-white px-3.5 text-sm text-ink-2 transition-colors hover:border-ink; }
+@utility chip-active { @apply border-ink bg-ink text-white hover:border-ink; }
+@utility hairline { @apply border-line; }
+
 @utility prose-ch {
-  @apply max-w-none text-[1.0625rem] leading-relaxed text-slate-700;
-  & h2 { @apply mt-10 mb-3 text-2xl font-bold text-slate-900; }
-  & h3 { @apply mt-8 mb-2 text-xl font-semibold text-slate-900; }
+  @apply max-w-none text-[1.0625rem] leading-[1.7] text-ink-2;
+  & h2 { @apply mt-12 mb-4 text-[1.6rem] leading-tight font-semibold text-ink; }
+  & h3 { @apply mt-8 mb-2 text-xl font-semibold text-ink; }
   & p { @apply my-4; }
-  & a { @apply font-medium text-brand-600 underline decoration-brand-100 underline-offset-4 hover:decoration-brand-500; }
-  & ul { @apply my-4 list-disc space-y-1.5 pl-6; }
-  & strong { @apply font-semibold text-slate-900; }
-  & img { @apply my-6 rounded-xl; }
+  & a { @apply text-cold underline decoration-cold/30 underline-offset-[5px] hover:decoration-cold; }
+  & ul { @apply my-5 space-y-2 pl-0; }
+  & ul > li { @apply relative pl-6; }
+  & ul > li::before { content: ""; @apply absolute top-[0.8em] left-0 h-px w-3 bg-heat; }
+  & strong { @apply font-semibold text-ink; }
+  & img { @apply my-8 rounded-[4px]; }
 }
+
+/* Температурна шкала: холод → тепло */
+@utility thermo { background: linear-gradient(90deg, var(--color-cold) 0%, #6f8fc9 38%, #e8e4dc 50%, #ef8f6a 64%, var(--color-heat) 100%); }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+.img-multiply { mix-blend-mode: multiply; }

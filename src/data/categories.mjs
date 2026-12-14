@@ -54,7 +54,7 @@ export const categories = [
     title: 'Канальні кондиціонери',
     short: 'Канальні',
     legacy: 'Duct_air_conditioners',
-    image: 'cooper_hunter_air_master_plus',
+    image: 'duct',
     description: 'Канальні кондиціонери Cooper&Hunter: приховане встановлення за стелею, рівномірний розподіл повітря по кількох приміщеннях.',
     products: 'Duct air conditioners',
   },

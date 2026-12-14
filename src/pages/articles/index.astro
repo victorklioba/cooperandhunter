@@ -8,9 +8,9 @@ const articles = [
 <Page title="Статті про кондиціонери Cooper&Hunter" h1="Статті" crumb="Статті" description="Корисні статті про вибір, монтаж і експлуатацію кондиціонерів Cooper&Hunter.">
   <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
     {articles.map((a) => (
-      <a href={url(a.href)} class="card group overflow-hidden transition hover:shadow-md">
+      <a href={url(a.href)} class="card group overflow-hidden transition-colors hover:border-ink">
         <img src={url(a.img)} alt="" loading="lazy" class="aspect-[16/10] w-full object-cover" />
-        <div class="p-5"><h2 class="text-lg font-bold text-slate-900 group-hover:text-brand-600">{a.title}</h2><p class="mt-2 text-sm text-slate-600">{a.text}</p></div>
+        <div class="p-5"><h2 class="text-lg font-bold text-ink group-hover:text-cold">{a.title}</h2><p class="mt-2 text-sm text-ink-2">{a.text}</p></div>
       </a>
     ))}
   </div>

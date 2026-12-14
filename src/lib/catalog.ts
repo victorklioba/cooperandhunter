@@ -25,6 +25,9 @@ export interface Product {
   functions: Spec[];
   specs: Spec[];
   area: number | null;
+  heatMin: number | null;
+  seer: string | null;
+  minPrice?: number;
   pdf: string | null;
   image: string;
 }
@@ -60,6 +63,18 @@ function areaFor(name: string, specs: Spec[]): number | null {
   return m ? map[parseInt(m[1], 10)] ?? null : null;
 }
 
+function heatMinFor(specs: Spec[]): number | null {
+  const s = specs.find((x) => /температур.*обігрів/i.test(x.label));
+  const m = s?.value.match(/(-\s?\d{1,2})/);
+  return m ? parseInt(m[1].replace(/\s/g, ''), 10) : null;
+}
+
+function seerFor(specs: Spec[]): string | null {
+  const s = specs.find((x) => /SEER/i.test(x.label));
+  const m = s?.value.match(/(\d+[.,]\d+|\d+)\s*\(?\s*([AА]\+*)?/i);
+  return m ? `${m[1].replace(',', '.')}${m[2] ? ' ' + m[2].replace('А', 'A').toUpperCase() : ''}` : null;
+}
+
 const PDFS = new Set([
   'Airdryers', 'Arctic', 'CH-D005WD8-12LD', 'CH-D90FP', 'Cassette', 'Consol', 'Daytona', 'Duct', 'Majesty',
   'Nature', 'Supreme Continental', 'Supreme', 'UNITERM', 'VIP', 'Veritas', 'Vital', 'floortoceling', 'СH-D014WD8-30LD',
@@ -86,6 +101,8 @@ export const categories: Category[] = CATS.map((c: any) => {
       functions: parseLines(m.functions).filter((f) => /так/i.test(f.value)),
       specs,
       area: areaFor(m.name, specs),
+      heatMin: heatMinFor(specs),
+      seer: seerFor(specs),
       pdf: pdfKey && PDFS.has(pdfKey) ? `/docs/${pdfKey}.pdf` : null,
       image: `/img/p/${m.code}.webp`,
     };

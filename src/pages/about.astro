@@ -8,10 +8,10 @@ const facts = [
   { n: '2 / 1000', t: 'гарантійні випадки на 1000 проданих моделей' },
 ];
 ---
-<Page title="Про компанію Cooper&Hunter: історія та якість бренду" h1="Про компанію Cooper&Hunter" crumb="Про бренд" description="Історія кондиціонерів Cooper&Hunter, виробництво, контроль якості та сертифікати. Офіційний дистриб'ютор у Львові: Еко-СТ." lead="Американський бренд кліматичної техніки з історією понад 100 років і репутацією «кондиціонера, який не ламається».">
-  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-    {facts.map((f) => <div class="card p-5"><p class="text-2xl font-extrabold text-brand-600 sm:text-3xl">{f.n}</p><p class="mt-1 text-sm text-slate-600">{f.t}</p></div>)}
-  </div>
+<Page title="Про компанію Cooper&Hunter: історія та якість бренду" h1="Про компанію Cooper&Hunter" crumb="Про бренд" description="Історія кондиціонерів Cooper&Hunter, виробництво, контроль якості та сертифікати. Офіційний дистриб'ютор у Львові: Еко-СТ." eyebrow="Про бренд" lead="Американський бренд кліматичної техніки з історією понад 100 років і репутацією «кондиціонера, який не ламається».">
+  <dl class="grid grid-cols-2 border-y border-ink lg:grid-cols-4">
+    {facts.map((f, i) => <div class:list={['py-6 pr-4', i % 2 === 1 && 'border-l border-line pl-4', i >= 2 && 'border-t border-line lg:border-t-0', i === 2 && 'lg:border-l lg:pl-4']}><dt class="mono text-3xl font-medium sm:text-4xl">{f.n}</dt><dd class="mt-2 text-sm text-ink-2">{f.t}</dd></div>)}
+  </dl>
   <div class="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_380px]">
     <article class="prose-ch">
       <p>Історія <a href={url('/catalog/nastinni-kondytsionery/')}>кондиціонерів Cooper&Hunter</a> (США) починається з об'єднання зусиль трьох великих промислових підприємств на базі C.S. Cooper Company: Hunter Manufacturing Company і Brunner Manufacturing Company. У 1916 році була створена компанія Cooper&Hunter International Corporation, основним напрямом якої стало виробництво кліматичної техніки.</p>
@@ -22,7 +22,7 @@ const facts = [
       <p>Кондиціонери C&H виробляються на заводі в м. Джухай (Zhuhai), за 40 км від Гонконгу, на об'єднаному виробничому та науково-експериментальному майданчику компаній GREE Electric Appliance, Inc. і Daikin Industries, Ltd.</p>
       <p><strong>Якість C&H</strong> забезпечується 100% контролем комплектуючих, ретельним дотриманням технології складання та обов'язковими випробуваннями кожної моделі. Навіть незначний дефект стає предметом аналізу та управлінських рішень. Сумарна виробнича потужність: 27 млн одиниць кліматичного обладнання, 20 категорій, 400 серій, 7 тис. моделей. За високий рівень якості завод включено до рейтингу FAB-50 Forbes.</p>
       <p>Продукція C&H має екологічний сертифікат OHSAS 18000 і сертифікована ISO 9001, ISO 14000, CE, UL, УКРСЕПРО. Усі моделі, придбані в офіційному фірмовому магазині, сертифіковані в Україні.</p>
-      <div class="my-8 aspect-video overflow-hidden rounded-2xl bg-slate-200">
+      <div class="my-10 aspect-video overflow-hidden bg-ink">
         <iframe class="h-full w-full" src="https://www.youtube-nocookie.com/embed/qSwTchrN59w" title="Cooper&Hunter: відео про виробництво" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
       </div>
       <p>При виробництві кліматичної техніки Cooper&Hunter застосовується спеціальна система контролю якості. Важливу роль у довговічності кондиціонерів відіграють компресори відомих японських виробників: Toshiba, Mitsubishi, Matsushita, Panasonic та Daikin.</p>
@@ -32,10 +32,10 @@ const facts = [
       <p>В Україні бренд C&H займає лідерські позиції завдяки якості та розумній ціні. Обладнання Cooper&Hunter лідирує в категорії «надійність»: два гарантійні випадки на 1000 проданих моделей.</p>
     </article>
     <aside class="space-y-4 lg:sticky lg:top-28 lg:self-start">
-      <img src={url('/img/site/store1.webp')} alt="Техніка Cooper&Hunter" loading="lazy" class="w-full rounded-2xl" />
-      <div class="card p-5">
-        <p class="font-semibold text-slate-900">Еко-СТ: офіційний дистриб'ютор</p>
-        <p class="mt-1 text-sm text-slate-600">Продаємо, встановлюємо та обслуговуємо техніку Cooper&Hunter у Львівській і Тернопільській областях.</p>
+      <img src={url('/img/site/showroom-wall.webp')} alt="Стенд кондиціонерів у салоні Cooper&Hunter, Львів" loading="lazy" class="w-full rounded-[4px]" />
+      <div class="border-t border-ink pt-5">
+        <p class="font-semibold text-ink">Еко-СТ: офіційний дистриб'ютор</p>
+        <p class="mt-1 text-sm text-ink-2">Продаємо, встановлюємо та обслуговуємо техніку Cooper&Hunter у Львівській і Тернопільській областях.</p>
         <a href={url('/catalog/')} class="btn-primary mt-4 w-full">До каталогу</a>
       </div>
     </aside>

@@ -1,18 +1,15 @@
 ---
-import Icon from './Icon.astro';
 import { SITE, url } from '../lib/site';
 interface Props { title?: string; text?: string }
-const { title = 'Допоможемо підібрати кондиціонер', text = 'Розрахуємо потужність під ваше приміщення, порадимо серію і назвемо точну ціну з монтажем.' } = Astro.props;
+const { title = 'Не впевнені, яку модель обрати?', text = 'Розкажіть про приміщення: площа, поверх, сторона світу. Порадимо серію і назвемо ціну разом з монтажем.' } = Astro.props;
 ---
-<section class="overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 to-brand-900 p-6 text-white sm:p-10">
-  <div class="grid items-center gap-6 lg:grid-cols-[1fr_auto]">
-    <div>
-      <h2 class="text-2xl font-bold sm:text-3xl">{title}</h2>
-      <p class="mt-2 max-w-2xl text-brand-100">{text}</p>
-    </div>
-    <div class="flex flex-col gap-3 sm:flex-row">
-      <a href={`tel:${SITE.phones[0].tel}`} class="btn bg-white text-brand-700 hover:bg-brand-50"><Icon name="phone" />{SITE.phones[0].label}</a>
-      <a href={url('/backcall/')} class="btn border border-white/40 text-white hover:bg-white/10"><Icon name="mail" />Написати нам</a>
-    </div>
+<section class="grid grid-cols-1 border-t border-ink pt-8 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-16">
+  <div>
+    <h2 class="text-2xl leading-tight font-semibold sm:text-3xl">{title}</h2>
+    <p class="mt-3 max-w-2xl text-ink-2">{text}</p>
+  </div>
+  <div class="mt-6 flex flex-col gap-3 sm:flex-row lg:mt-0">
+    <a href={`tel:${SITE.phones[0].tel}`} class="btn-primary"><span class="mono">{SITE.phones[0].label}</span></a>
+    <a href={url('/backcall/')} class="btn-ghost">Написати нам</a>
   </div>
 </section>

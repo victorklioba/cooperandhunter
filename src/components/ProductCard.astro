@@ -1,24 +1,39 @@
 ---
-import Icon from './Icon.astro';
 import type { Product } from '../lib/catalog';
 import { url, formatUah } from '../lib/site';
 interface Props { p: Product; eager?: boolean }
 const { p, eager = false } = Astro.props;
 const href = url(`/product/${p.slug}/`);
+// Коротка назва: описовий префікс («Зовнішній блок», «Модуль...») окремо від коду моделі
+const idx = p.name.search(/(?:CHML|CH|СН|СH)[-\s]/u);
+const code = idx > 0 ? p.name.slice(idx).trim() : p.name;
+const prefix = idx > 0 ? p.name.slice(0, idx).trim() : '';
+const facts = [
+  p.area ? `${p.area} м²` : null,
+  p.heatMin != null ? `обігрів до ${p.heatMin}°` : null,
+  p.seer ? `SEER ${p.seer}` : null,
+].filter(Boolean);
 ---
-<article class="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md" data-live-code={p.code} data-live-series={p.seriesApi ?? undefined} data-live-category={p.seriesApi ? undefined : p.apiCategory}>
-  <a href={href} class="relative block aspect-square bg-white p-4">
-    <img src={url(p.image)} alt={p.name} width="640" height="640" loading={eager ? 'eager' : 'lazy'} decoding="async" class="h-full w-full object-contain transition group-hover:scale-[1.03]" />
-    {p.seriesTitle && <span class="absolute top-3 left-3 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand-700">{p.seriesTitle}</span>}
+<article class="group relative flex h-full flex-col border-line bg-paper" data-live-code={p.code} data-live-series={p.seriesApi ?? undefined} data-live-category={p.seriesApi ? undefined : p.apiCategory}>
+  <a href={href} class="relative block aspect-[5/4] overflow-hidden bg-paper-2" tabindex="-1" aria-hidden="true">
+    <img src={url(p.image)} alt="" width="640" height="640" loading={eager ? 'eager' : 'lazy'} decoding="async" class="img-multiply h-full w-full object-contain p-5 transition-transform duration-500 group-hover:scale-[1.04]" />
   </a>
-  <div class="flex flex-1 flex-col gap-2 border-t border-slate-100 p-4">
-    <h3 class="text-[15px] leading-snug font-semibold text-slate-900"><a href={href} class="hover:text-brand-600">{p.name}</a></h3>
-    {p.area && <p class="text-xs text-slate-500">Площа приміщення до {p.area} м²</p>}
-    <p class="text-xs font-medium"><span data-live-stock data-state={p.inStock ? 'in' : 'out'} class="inline-flex items-center gap-1 data-[state=in]:text-emerald-600 data-[state=out]:text-amber-600">{p.inStock ? 'В наявності' : 'Під замовлення'}</span></p>
-    <div class="mt-auto flex items-end justify-between gap-2 pt-2">
-      <p class="text-lg font-bold whitespace-nowrap text-slate-900" data-live-price>{formatUah(p.price)}</p>
-      <button type="button" class="btn-primary !px-3 !py-2.5" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-image={p.image} data-url={`/product/${p.slug}/`} aria-label={`Додати в кошик ${p.name}`}>
-        <Icon name="cart" class="h-5 w-5" />
+  <div class="flex flex-1 flex-col pt-4">
+    <p class="eyebrow">{p.seriesTitle ?? p.categoryTitle}</p>
+    <h3 class="mt-1.5 leading-snug">
+      <a href={href} class="after:absolute after:inset-0">
+        {prefix && <span class="block text-[13px] font-normal text-mute first-letter:uppercase line-clamp-2">{prefix}</span>}
+        <span class="mono text-[15px] font-medium break-words text-ink group-hover:text-cold">{code}</span>
+      </a>
+    </h3>
+    {facts.length > 0 && <p class="mt-2 text-[13px] text-ink-2">{facts.join(' · ')}</p>}
+    <div class="mt-auto flex items-end justify-between gap-3 pt-4">
+      <div>
+        <p class="text-[1.05rem] font-semibold whitespace-nowrap text-ink sm:text-[1.15rem]" data-live-price>{formatUah(p.price)}</p>
+        <p class="mt-0.5 text-[12px]"><span data-live-stock data-state={p.inStock ? 'in' : 'out'} class="inline-flex items-center gap-1.5 before:h-1.5 before:w-1.5 before:rounded-full data-[state=in]:text-ok data-[state=in]:before:bg-ok data-[state=out]:text-warn data-[state=out]:before:bg-warn">{p.inStock ? 'В наявності' : 'Під замовлення'}</span></p>
+      </div>
+      <button type="button" class="relative z-10 inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-[3px] border border-ink text-[13px] font-semibold sm:w-auto sm:px-3 text-ink transition-colors hover:bg-ink hover:text-white" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-image={p.image} data-url={`/product/${p.slug}/`} aria-label={`Додати в кошик ${p.name}`}>
+        <svg class="h-[18px] w-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-label class="hidden sm:inline">У кошик</span>
       </button>
     </div>
   </div>

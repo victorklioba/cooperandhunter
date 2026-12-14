@@ -8,12 +8,12 @@ const ld = {
   itemListElement: all.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.label, item: it.href ? new URL(url(it.href), Astro.site).href : undefined })),
 };
 ---
-<nav aria-label="Навігація" class="no-scrollbar -mx-4 overflow-x-auto px-4 py-4 text-sm">
-  <ol class="flex items-center gap-1.5 whitespace-nowrap text-slate-500">
+<nav aria-label="Навігація" class="no-scrollbar -mx-4 overflow-x-auto px-4 pt-6 pb-2 font-mono text-[12px]">
+  <ol class="flex items-center gap-1.5 whitespace-nowrap text-mute">
     {all.map((it, i) => (
       <li class="flex items-center gap-1.5">
-        {i > 0 && <span aria-hidden="true" class="text-slate-300">/</span>}
-        {it.href && i < all.length - 1 ? <a href={url(it.href)} class="hover:text-brand-600">{it.label}</a> : <span class="text-slate-800" aria-current="page">{it.label}</span>}
+        {i > 0 && <span aria-hidden="true" class="text-line">/</span>}
+        {it.href && i < all.length - 1 ? <a href={url(it.href)} class="hover:text-ink">{it.label}</a> : <span class="text-ink" aria-current="page">{it.label}</span>}
       </li>
     ))}
   </ol>
