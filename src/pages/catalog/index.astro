@@ -3,31 +3,38 @@ import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ContactCta from '../../components/ContactCta.astro';
 import { categories } from '../../lib/catalog';
-import { url } from '../../lib/site';
+import { url, formatUah } from '../../lib/site';
+const minPrice = (c: (typeof categories)[number]) => Math.min(...c.products.map((p) => p.price).filter((n) => n > 0));
 ---
 <Base title="Каталог кондиціонерів Cooper&Hunter у Львові" description="Каталог кліматичної техніки Cooper&Hunter: настінні кондиціонери, мульти-спліт системи, теплові насоси, канальні, касетні, підлогово-стельові кондиціонери та осушувачі повітря.">
   <div class="container-x">
     <Breadcrumbs items={[{ label: 'Каталог' }]} />
-    <h1 class="text-3xl font-extrabold text-slate-900 sm:text-4xl">Каталог Cooper&Hunter</h1>
-    <p class="mt-2 max-w-2xl text-slate-600">Оберіть категорію техніки. Ціни в гривнях, наявність на складі у Львові оновлюється автоматично.</p>
-    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {categories.map((c) => (
-        <div class="card flex flex-col overflow-hidden">
-          <a href={url(`/catalog/${c.slug}/`)} class="group flex items-center gap-4 p-4">
-            <img src={url(`/img/site/${c.image}.webp`)} alt="" loading="lazy" class="h-24 w-24 shrink-0 object-contain transition group-hover:scale-105" />
-            <div>
-              <h2 class="text-lg font-bold text-slate-900 group-hover:text-brand-600">{c.title}</h2>
-              <p class="text-sm text-slate-500">{c.products.length} моделей, {c.products.filter((p) => p.inStock).length} в наявності</p>
+    <header class="pt-6 pb-10 lg:pt-10">
+      <p class="eyebrow">7 категорій · 110 моделей</p>
+      <h1 class="mt-4 text-[2.2rem] leading-[1.05] font-semibold sm:text-5xl lg:text-[3.5rem]">Каталог Cooper&Hunter</h1>
+      <p class="mt-4 max-w-2xl text-lg text-ink-2">Ціни в гривнях. Наявність на складі у Львові оновлюється щодня.</p>
+    </header>
+    <div class="grid grid-cols-1 gap-x-8 gap-y-14 md:grid-cols-2 xl:grid-cols-3">
+      {categories.map((c, i) => (
+        <section class="group flex flex-col">
+          <a href={url(`/catalog/${c.slug}/`)} class="block">
+            <div class="relative aspect-[4/3] overflow-hidden bg-paper-2">
+              <img src={url(`/img/site/${c.image}.webp`)} alt="" loading={i < 3 ? 'eager' : 'lazy'} class="img-multiply h-full w-full object-contain p-8 transition-transform duration-500 group-hover:scale-[1.04]" />
+              <span class="mono absolute top-3 left-3 text-[12px] text-mute">{String(i + 1).padStart(2, '0')}</span>
+            </div>
+            <div class="mt-4 flex items-baseline justify-between gap-4 border-b border-line pb-3">
+              <h2 class="text-xl font-medium group-hover:text-cold sm:text-2xl">{c.title}</h2>
+              <span class="mono shrink-0 text-[13px] text-mute">від {formatUah(minPrice(c))}</span>
             </div>
           </a>
-          {c.series.length > 0 && (
-            <div class="flex flex-wrap gap-2 border-t border-slate-100 p-4">
-              {c.series.filter((s) => s.products.length).map((s) => <a href={url(`/catalog/${c.slug}/${s.slug}/`)} class="chip !text-xs">{s.title}</a>)}
-            </div>
-          )}
-        </div>
+          {c.series.length > 0 ? (
+            <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[14px]">
+              {c.series.filter((s) => s.products.length).map((s) => <li><a href={url(`/catalog/${c.slug}/${s.slug}/`)} class="text-ink-2 underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">{s.title.replace('Внутрішні блоки ', '')}</a></li>)}
+            </ul>
+          ) : <p class="mt-3 text-[14px] text-mute">{c.description}</p>}
+        </section>
       ))}
     </div>
-    <div class="mt-12"><ContactCta /></div>
+    <div class="mt-24"><ContactCta /></div>
   </div>
 </Base>

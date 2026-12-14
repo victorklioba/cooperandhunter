@@ -7,19 +7,19 @@ import { SITE, url } from '../lib/site';
 <Base title="Кошик" description="Кошик фірмового магазину Cooper&Hunter у Львові." noindex>
   <div class="container-x">
     <Breadcrumbs items={[{ label: 'Кошик' }]} />
-    <h1 class="text-3xl font-extrabold text-slate-900">Кошик</h1>
+    <h1 class="pt-6 text-[2.2rem] leading-none font-semibold sm:text-5xl">Кошик</h1>
 
     <div class="mt-8 hidden card p-10 text-center" data-empty>
-      <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400"><Icon name="cart" class="h-7 w-7" /></span>
+      <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-paper-2 text-mute"><Icon name="cart" class="h-7 w-7" /></span>
       <p class="mt-4 text-lg font-semibold">Кошик порожній</p>
-      <p class="mt-1 text-slate-600">Оберіть кондиціонер у каталозі або зателефонуйте нам для консультації.</p>
+      <p class="mt-1 text-ink-2">Оберіть кондиціонер у каталозі або зателефонуйте нам для консультації.</p>
       <a href={url('/catalog/')} class="btn-primary mt-6">До каталогу</a>
     </div>
 
     <div class="mt-8 hidden card p-10 text-center" data-done>
-      <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Icon name="check" class="h-7 w-7" /></span>
+      <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-paper-2 text-ok"><Icon name="check" class="h-7 w-7" /></span>
       <p class="mt-4 text-xl font-bold">Замовлення <span data-order-id></span> прийнято</p>
-      <p class="mt-1 text-slate-600">Менеджер зв'яжеться з вами найближчим часом, щоб підтвердити наявність, доставку і монтаж.</p>
+      <p class="mt-1 text-ink-2">Менеджер зв'яжеться з вами найближчим часом, щоб підтвердити наявність, доставку і монтаж.</p>
       <a href={url('/catalog/')} class="btn-ghost mt-6">Повернутися до каталогу</a>
     </div>
 
@@ -27,9 +27,9 @@ import { SITE, url } from '../lib/site';
       <ul class="space-y-3" data-list></ul>
       <div class="space-y-4 lg:sticky lg:top-28 lg:self-start">
         <div class="card p-5">
-          <div class="flex items-center justify-between text-slate-600"><span>Товарів</span><span data-count></span></div>
-          <div class="mt-2 flex items-center justify-between text-xl font-bold text-slate-900"><span>Разом</span><span data-total></span></div>
-          <p class="mt-2 text-xs text-slate-500">Монтаж і доставка розраховуються окремо. Онлайн-оплати немає: менеджер підтвердить замовлення телефоном.</p>
+          <div class="flex items-center justify-between text-ink-2"><span>Товарів</span><span data-count></span></div>
+          <div class="mt-2 flex items-center justify-between text-xl font-bold text-ink"><span>Разом</span><span data-total></span></div>
+          <p class="mt-2 text-xs text-mute">Монтаж і доставка розраховуються окремо. Онлайн-оплати немає: менеджер підтвердить замовлення телефоном.</p>
         </div>
         <form class="card space-y-4 p-5" data-order novalidate>
           <h2 class="text-lg font-bold">Оформлення замовлення</h2>
@@ -38,9 +38,9 @@ import { SITE, url } from '../lib/site';
           <div><label class="label" for="o-email">Email</label><input class="input" id="o-email" name="Email" type="email" inputmode="email" autocomplete="email" /></div>
           <div><label class="label" for="o-notes">Коментар</label><textarea class="input min-h-24" id="o-notes" name="notes" maxlength="1000" placeholder="Потрібен монтаж, адреса, зручний час"></textarea></div>
           <div class="hidden" aria-hidden="true"><label>Не заповнюйте <input name="website" tabindex="-1" autocomplete="off" /></label></div>
-          <p class="hidden rounded-xl bg-accent-500/10 px-4 py-3 text-sm text-accent-600" data-error role="alert"></p>
+          <p class="hidden rounded-[4px] bg-heat/10 px-4 py-3 text-sm text-heat" data-error role="alert"></p>
           <button type="submit" class="btn-accent w-full text-base">Підтвердити замовлення</button>
-          <p class="text-center text-sm text-slate-500">або телефонуйте <a href={`tel:${SITE.phones[0].tel}`} class="font-semibold text-brand-700">{SITE.phones[0].label}</a></p>
+          <p class="text-center text-sm text-mute">або телефонуйте <a href={`tel:${SITE.phones[0].tel}`} class="font-semibold text-cold">{SITE.phones[0].label}</a></p>
         </form>
       </div>
     </div>
@@ -61,11 +61,11 @@ import { SITE, url } from '../lib/site';
       $('[data-filled]').classList.toggle('grid', items.length > 0);
       $('[data-list]').innerHTML = items.map((i, idx) => `
         <li class="card flex gap-3 p-3 sm:gap-4 sm:p-4">
-          <a href="${base}${esc(i.url)}" class="shrink-0"><img src="${base}${esc(i.image)}" alt="" class="h-20 w-20 rounded-lg object-contain sm:h-24 sm:w-24" /></a>
+          <a href="${base}${esc(i.url)}" class="shrink-0"><img src="${base}${esc(i.image)}" alt="" class="h-20 w-20 rounded-[4px] object-contain sm:h-24 sm:w-24" /></a>
           <div class="flex min-w-0 flex-1 flex-col gap-2">
-            <a href="${base}${esc(i.url)}" class="font-semibold leading-snug break-words text-slate-900 hover:text-brand-600">${esc(i.name)}</a>
+            <a href="${base}${esc(i.url)}" class="font-semibold leading-snug break-words text-ink hover:text-cold">${esc(i.name)}</a>
             <div class="mt-auto flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center rounded-xl border border-slate-300" role="group" aria-label="Кількість">
+              <div class="flex items-center rounded-[4px] border border-line" role="group" aria-label="Кількість">
                 <button type="button" class="px-3 py-1.5 text-lg" data-dec="${idx}" aria-label="Менше">−</button>
                 <span class="min-w-8 text-center font-semibold">${i.qty}</span>
                 <button type="button" class="px-3 py-1.5 text-lg" data-inc="${idx}" aria-label="Більше">+</button>
@@ -73,7 +73,7 @@ import { SITE, url } from '../lib/site';
               <p class="font-bold whitespace-nowrap">${fmt(priceUah(i.priceUsd) * i.qty)}</p>
             </div>
           </div>
-          <button type="button" class="self-start rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-accent-500" data-del="${idx}" aria-label="Видалити">
+          <button type="button" class="self-start rounded-[4px] p-1.5 text-mute hover:bg-paper-2 hover:text-heat" data-del="${idx}" aria-label="Видалити">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 18 18 6M6 6l12 12"/></svg>
           </button>
         </li>`).join('');

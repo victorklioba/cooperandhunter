@@ -2,7 +2,6 @@
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ProductCard from '../../components/ProductCard.astro';
-import Icon from '../../components/Icon.astro';
 import { products, categories, type Product } from '../../lib/catalog';
 import { SITE, url, formatUah } from '../../lib/site';
 
@@ -19,7 +18,12 @@ const crumbs = [
 ];
 const related = (p.seriesSlug ? products.filter((x) => x.seriesSlug === p.seriesSlug && x.categorySlug === p.categorySlug) : cat.products)
   .filter((x) => x.code !== p.code).slice(0, 4);
-const keySpecs = p.specs.filter((s) => /SEER|SCOP|Продуктивність охолодження|Продуктивність обігріву|Діапазон зовнішніх температур на обігрів|Рівень шуму внутрішнього|Тип фреону/i.test(s.label)).slice(0, 6);
+const keySpecs = [
+  p.seer ? { short: 'SEER', value: p.seer } : null,
+  (() => { const s = p.specs.find((x) => /Продуктивність охолодження/i.test(x.label)); return s ? { short: 'Холод, кВт', value: s.value.split(' ')[0] } : null; })(),
+  (() => { const s = p.specs.find((x) => /Мінімальний шум|шуму внутрішнього/i.test(x.label)); const v = s?.value.match(/\d+/)?.[0]; return v ? { short: 'Шум від, дБ', value: v } : null; })(),
+  (() => { const s = p.specs.find((x) => /Тип фреону/i.test(x.label)); return s ? { short: 'Фреон', value: s.value } : null; })(),
+].filter(Boolean) as { short: string; value: string }[];
 const descr = `${p.name} Cooper&Hunter: ціна ${formatUah(p.price)}, ${p.inStock ? 'в наявності' : 'під замовлення'}. ${p.area ? `Для приміщення до ${p.area} м². ` : ''}Офіційна гарантія, монтаж і сервіс у Львові.`;
 const ld = {
   '@context': 'https://schema.org', '@type': 'Product', name: p.name, sku: String(p.code),
@@ -37,76 +41,74 @@ const ld = {
 <Base title={`${p.name} купити у Львові`} description={descr} image={p.image} jsonLd={ld}>
   <div class="container-x">
     <Breadcrumbs items={crumbs} />
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-10" data-live-code={p.code} data-live-series={p.seriesApi ?? undefined} data-live-category={p.seriesApi ? undefined : p.apiCategory}>
-      <div class="card flex min-w-0 items-center justify-center p-6 lg:sticky lg:top-28 lg:self-start">
-        <img src={url(p.image)} alt={p.name} width="640" height="640" class="aspect-square w-full max-w-md object-contain" fetchpriority="high" />
+    <div class="grid grid-cols-1 gap-8 pt-4 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-8" data-live-code={p.code} data-live-series={p.seriesApi ?? undefined} data-live-category={p.seriesApi ? undefined : p.apiCategory}>
+      <div class="min-w-0 lg:sticky lg:top-24 lg:self-start">
+        <div class="-mx-4 flex aspect-square items-center justify-center bg-paper-2 sm:mx-0">
+          <img src={url(p.image)} alt={p.name} width="640" height="640" class="img-multiply h-full w-full object-contain p-6 sm:p-12" fetchpriority="high" />
+        </div>
+        {keySpecs.length > 0 && (
+          <dl class="mt-px hidden grid-cols-3 border-b border-line lg:grid">
+            {keySpecs.slice(0, 3).map((k, i) => <div class:list={['py-4', i > 0 && 'border-l border-line pl-4']}><dt class="eyebrow">{k.short}</dt><dd class="mono mt-1 text-lg font-medium">{k.value}</dd></div>)}
+          </dl>
+        )}
       </div>
       <div class="min-w-0">
-        {p.seriesTitle && <a href={url(`/catalog/${cat.slug}/${p.seriesSlug}/`)} class="inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">Серія {p.seriesTitle}</a>}
-        <h1 class="mt-3 text-2xl leading-tight font-extrabold break-words text-slate-900 sm:text-3xl">{p.name}</h1>
-        <p class="mt-1 text-sm text-slate-500">{cat.title} · Код товару {p.code}</p>
+        <p class="eyebrow">{p.seriesTitle ? <a href={url(`/catalog/${cat.slug}/${p.seriesSlug}/`)} class="hover:text-ink">Серія {p.seriesTitle}</a> : cat.title}</p>
+        <h1 class="mono mt-3 text-[1.7rem] leading-tight font-medium [overflow-wrap:anywhere] sm:text-[2.2rem]">{p.name}</h1>
+        <p class="mt-2 text-sm text-mute">{cat.title} · {p.manufacturer} · код {p.code}</p>
 
-        <div class="card mt-5 p-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <p class="text-3xl font-extrabold text-slate-900" data-live-price>{formatUah(p.price)}</p>
-            <span data-live-stock data-state={p.inStock ? 'in' : 'out'} class="rounded-full px-3 py-1 text-sm font-semibold data-[state=in]:bg-emerald-50 data-[state=in]:text-emerald-700 data-[state=out]:bg-amber-50 data-[state=out]:text-amber-700">{p.inStock ? 'В наявності' : 'Під замовлення'}</span>
+        <div class="mt-8 border-y border-ink py-6">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <p class="text-[2.2rem] leading-none font-semibold" data-live-price>{formatUah(p.price)}</p>
+            <span data-live-stock data-state={p.inStock ? 'in' : 'out'} class="inline-flex items-center gap-2 text-sm font-medium before:h-2 before:w-2 before:rounded-full data-[state=in]:text-ok data-[state=in]:before:bg-ok data-[state=out]:text-warn data-[state=out]:before:bg-warn">{p.inStock ? 'В наявності на складі у Львові' : 'Під замовлення'}</span>
           </div>
-          <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <button type="button" class="btn-primary w-full text-base" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-image={p.image} data-url={`/product/${p.slug}/`}><Icon name="cart" /><span data-label>Додати в кошик</span></button>
-            <a href={`tel:${SITE.phones[0].tel}`} class="btn-ghost w-full text-base"><Icon name="phone" />Консультація</a>
+          <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button type="button" class="btn-accent w-full" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-image={p.image} data-url={`/product/${p.slug}/`}><span data-label>Додати в кошик</span></button>
+            <a href={`tel:${SITE.phones[0].tel}`} class="btn-ghost w-full">Консультація</a>
           </div>
-          <ul class="mt-4 space-y-1.5 text-sm text-slate-600">
-            <li class="flex gap-2"><Icon name="shield" class="h-5 w-5 shrink-0 text-brand-600" />Офіційна гарантія 2 роки, до 5 років із сервісом</li>
-            <li class="flex gap-2"><Icon name="wrench" class="h-5 w-5 shrink-0 text-brand-600" /><span>Стандартний монтаж (09, 12) від 8 500 грн, <a href={url('/installation/')} class="text-brand-600 underline">деталі</a></span></li>
-          </ul>
         </div>
 
-        <dl class="mt-5 grid grid-cols-2 gap-3 text-sm">
-          {p.area && <div class="card p-3"><dt class="text-slate-500">Площа приміщення</dt><dd class="font-semibold text-slate-900">до {p.area} м²</dd></div>}
-          <div class="card p-3"><dt class="text-slate-500">Виробник</dt><dd class="font-semibold text-slate-900">{p.manufacturer}</dd></div>
-          {p.weight != null && <div class="card p-3"><dt class="text-slate-500">Вага</dt><dd class="font-semibold text-slate-900">{p.weight} кг</dd></div>}
-          {p.pdf && <div class="card p-3"><dt class="text-slate-500">Інструкція</dt><dd><a href={url(p.pdf)} target="_blank" rel="noopener" class="font-semibold text-brand-600 underline">Відкрити PDF</a></dd></div>}
+        <dl class="divide-y divide-line border-b border-line text-[15px]">
+          {p.area && <div class="grid grid-cols-[150px_1fr] py-3"><dt class="text-mute">Площа приміщення</dt><dd>до {p.area} м²</dd></div>}
+          {p.heatMin != null && <div class="grid grid-cols-[150px_1fr] py-3"><dt class="text-mute">Обігрів узимку</dt><dd>до <span class="mono text-cold">{p.heatMin}°C</span> на вулиці</dd></div>}
+          {p.weight != null && <div class="grid grid-cols-[150px_1fr] py-3"><dt class="text-mute">Вага</dt><dd>{p.weight} кг</dd></div>}
+          <div class="grid grid-cols-[150px_1fr] py-3"><dt class="text-mute">Гарантія</dt><dd>2 роки, до 5 років із нашим сервісом</dd></div>
+          <div class="grid grid-cols-[150px_1fr] py-3"><dt class="text-mute">Монтаж</dt><dd>від 8 500 грн, <a href={url('/installation/')} class="underline underline-offset-4">що входить</a></dd></div>
+          {p.pdf && <div class="grid grid-cols-[150px_1fr] py-3"><dt class="text-mute">Інструкція</dt><dd><a href={url(p.pdf)} target="_blank" rel="noopener" class="underline underline-offset-4">Відкрити PDF</a></dd></div>}
         </dl>
 
         {p.functions.length > 0 && (
-          <section class="mt-8">
-            <h2 class="text-lg font-bold text-slate-900">Основні функції</h2>
-            <ul class="mt-3 flex flex-wrap gap-2">
-              {p.functions.map((f) => <li class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-sm text-emerald-800"><Icon name="check" class="h-4 w-4" />{f.label}</li>)}
-            </ul>
-          </section>
-        )}
-
-        {keySpecs.length > 0 && (
-          <section class="mt-8 grid grid-cols-2 gap-3">
-            {keySpecs.map((s) => <div class="rounded-xl bg-brand-50 p-3"><p class="text-xs text-brand-700">{s.label}</p><p class="mt-0.5 font-semibold text-slate-900 [overflow-wrap:anywhere]">{s.value}</p></div>)}
+          <section class="mt-10">
+            <h2 class="eyebrow">Функції</h2>
+            <p class="mt-3 text-[17px]">{p.functions.map((f) => f.label).join(' · ')}</p>
           </section>
         )}
 
         {p.specs.length > 0 && (
-          <section class="mt-8">
-            <h2 class="text-lg font-bold text-slate-900">Характеристики</h2>
-            <div class="card mt-3 overflow-hidden">
-              <table class="w-full table-fixed text-sm">
-                <tbody>
-                  {p.specs.map((s) => (
-                    <tr class="border-b border-slate-100 last:border-0 odd:bg-slate-50/60">
-                      <th scope="row" class="w-1/2 px-4 py-2.5 text-left align-top font-normal text-slate-500 [overflow-wrap:anywhere]">{s.label}</th>
-                      <td class="px-4 py-2.5 align-top font-medium text-slate-900 [overflow-wrap:anywhere]">{s.value || '-'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          <section class="mt-10">
+            <h2 class="eyebrow">Технічні характеристики</h2>
+            <table class="mt-3 w-full table-fixed border-t border-ink text-[14px]">
+              <tbody>
+                {p.specs.map((s) => (
+                  <tr class="border-b border-line">
+                    <th scope="row" class="w-[52%] py-2.5 pr-4 text-left align-top font-normal text-mute [overflow-wrap:anywhere]">{s.label}</th>
+                    <td class="mono py-2.5 align-top text-[13px] text-ink [overflow-wrap:anywhere]">{s.value || '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </section>
         )}
       </div>
     </div>
 
     {related.length > 0 && (
-      <section class="mt-14">
-        <h2 class="text-2xl font-bold text-slate-900">{p.seriesTitle ? `Інші моделі серії ${p.seriesTitle}` : `Інші ${cat.title.toLowerCase()}`}</h2>
-        <div class="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{related.map((r) => <ProductCard p={r} />)}</div>
+      <section class="mt-24">
+        <div class="border-t border-ink pt-6">
+          <p class="eyebrow">Схожі моделі</p>
+          <h2 class="mt-2 text-2xl font-semibold sm:text-3xl">{p.seriesTitle ? `Інші моделі серії ${p.seriesTitle}` : `Інші ${cat.title.toLowerCase()}`}</h2>
+        </div>
+        <div class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">{related.map((r) => <ProductCard p={r} />)}</div>
       </section>
     )}
   </div>
