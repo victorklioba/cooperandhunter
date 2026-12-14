@@ -1,0 +1,17 @@
+---
+import Page from '../../layouts/Page.astro';
+import { url } from '../../lib/site';
+const articles = [
+  { href: '/articles/invertorni-kondytsionery/', title: 'Інверторні кондиціонери: переваги та причини популярності', text: 'Що таке інвертор, скільки він економить, які серії гріють до -30 °C і як підібрати потужність.', img: '/img/site/interior.webp' },
+];
+---
+<Page title="Статті про кондиціонери Cooper&Hunter" h1="Статті" crumb="Статті" description="Корисні статті про вибір, монтаж і експлуатацію кондиціонерів Cooper&Hunter.">
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {articles.map((a) => (
+      <a href={url(a.href)} class="card group overflow-hidden transition hover:shadow-md">
+        <img src={url(a.img)} alt="" loading="lazy" class="aspect-[16/10] w-full object-cover" />
+        <div class="p-5"><h2 class="text-lg font-bold text-slate-900 group-hover:text-brand-600">{a.title}</h2><p class="mt-2 text-sm text-slate-600">{a.text}</p></div>
+      </a>
+    ))}
+  </div>
+</Page>

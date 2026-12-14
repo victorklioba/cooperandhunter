@@ -1,0 +1,31 @@
+---
+import Page from '../layouts/Page.astro';
+import Icon from '../components/Icon.astro';
+import MapEmbed from '../components/MapEmbed.astro';
+import { SITE, url } from '../lib/site';
+const services = ['Чистка внутрішнього і зовнішнього блоків', 'Прочистка дренажу', 'Заправка фреоном', 'Діагностика і ремонт', 'Чистка кондиціонерів інших брендів'];
+---
+<Page title="Авторизований сервісний центр Cooper&Hunter у Львові" h1="Авторизований сервісний центр Cooper&Hunter" crumb="Гарантія і сервіс" description="Сервісне обслуговування кондиціонерів Cooper&Hunter у Львові: чистка, прочистка дренажу, заправка фреоном, гарантійний ремонт. Тел. (097) 310-15-65.">
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div class="rounded-3xl bg-accent-500 p-6 text-white">
+      <p class="text-sm font-semibold text-white/80">Замовлення сервісного обслуговування</p>
+      <a href={`tel:${SITE.service[0].tel}`} class="mt-1 block text-3xl font-extrabold sm:text-4xl">{SITE.service[0].label}</a>
+      <ul class="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+        {services.map((s) => <li class="flex gap-2"><Icon name="check" class="h-5 w-5 shrink-0" />{s}</li>)}
+      </ul>
+    </div>
+    <div class="card space-y-4 p-6">
+      <div><p class="text-sm text-slate-500">Гарантія, ремонт обладнання і запчастини</p><a href={`tel:${SITE.service[1].tel}`} class="text-2xl font-bold text-brand-700">{SITE.service[1].label}</a></div>
+      <div class="flex gap-3"><Icon name="clock" class="h-5 w-5 shrink-0 text-brand-600" /><div><p class="text-sm text-slate-500">Графік роботи лінії</p><p class="font-medium">{SITE.hours}</p></div></div>
+      <div class="flex gap-3"><Icon name="pin" class="h-5 w-5 shrink-0 text-brand-600" /><div><p class="text-sm text-slate-500">Адреса офісу</p><p class="font-medium">{SITE.address}</p></div></div>
+    </div>
+  </div>
+  <div class="mt-8"><MapEmbed /></div>
+  <article class="prose-ch mt-10 max-w-3xl">
+    <p><strong>Сервісний центр «Купер Хантер»</strong> це не лише гарантійне та післягарантійне обслуговування кліматичної техніки, а цілий комплекс заходів із супроводу клієнтів і партнерів. Інтегрований сервісний центр у Львівській та Тернопільській областях є одним із базових у системі сервісного обслуговування та підготовки технічних фахівців C&H у Європі.</p>
+    <h2>Сервісне обслуговування кондиціонерів Cooper&Hunter</h2>
+    <p>Сервісне обслуговування потрібне для довговічної роботи кондиціонера і <strong>не є гарантійним</strong>. Під час експлуатації зовнішній і внутрішній блоки засмічуються пилом, пліснявою, павутинням, пухом, а дренажна система може забиватися. Через це погіршується обдув теплообмінника і падає продуктивність.</p>
+    <p>Технічне обслуговування бажано виконувати <strong>двічі на рік</strong>: навесні перед літнім сезоном і восени, якщо ви користуєтесь кондиціонером для обігріву взимку або, наприклад, для охолодження серверних. Інтенсивність забруднення залежить від умов: поруч тополі, транспортні магістралі тощо.</p>
+    <p>Регулярний сервіс у нашій компанії також дає право на <a href={url('/installation/')}>розширену гарантію до 5 років</a>.</p>
+  </article>
+</Page>

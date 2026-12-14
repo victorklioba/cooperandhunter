@@ -1,0 +1,53 @@
+---
+import ProductCard from './ProductCard.astro';
+import type { Product } from '../lib/catalog';
+interface Props { items: Product[] }
+const { items } = Astro.props;
+const sorted = [...items].sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price);
+---
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <p class="text-sm text-slate-500"><span data-grid-count>{sorted.length}</span> моделей</p>
+  <div class="flex items-center gap-3">
+    <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700"><input type="checkbox" class="h-4 w-4 rounded accent-brand-600" data-filter-stock /> Тільки в наявності</label>
+    <select class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" data-sort aria-label="Сортування">
+      <option value="default">Спершу в наявності</option>
+      <option value="price-asc">Від дешевших</option>
+      <option value="price-desc">Від дорожчих</option>
+      <option value="area">За площею</option>
+    </select>
+  </div>
+</div>
+<div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4" data-grid>
+  {sorted.map((p, i) => (
+    <div data-item data-price={p.price} data-stock={p.inStock ? 1 : 0} data-area={p.area ?? 0} data-idx={i}><ProductCard p={p} eager={i < 4} /></div>
+  ))}
+</div>
+<script>
+  import { initLive } from '../scripts/live';
+  initLive();
+  const grid = document.querySelector<HTMLElement>('[data-grid]');
+  const stock = document.querySelector<HTMLInputElement>('[data-filter-stock]');
+  const sort = document.querySelector<HTMLSelectElement>('[data-sort]');
+  const count = document.querySelector('[data-grid-count]');
+  function update() {
+    if (!grid) return;
+    const items = [...grid.querySelectorAll<HTMLElement>('[data-item]')];
+    const n = (el: HTMLElement, k: string) => Number(el.dataset[k]);
+    const cmp: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+      default: (a, b) => n(a, 'idx') - n(b, 'idx'),
+      'price-asc': (a, b) => n(a, 'price') - n(b, 'price'),
+      'price-desc': (a, b) => n(b, 'price') - n(a, 'price'),
+      area: (a, b) => n(a, 'area') - n(b, 'area') || n(a, 'price') - n(b, 'price'),
+    };
+    items.sort(cmp[sort?.value || 'default']).forEach((el) => grid.appendChild(el));
+    let visible = 0;
+    items.forEach((el) => {
+      const show = !stock?.checked || el.dataset.stock === '1';
+      el.hidden = !show;
+      if (show) visible++;
+    });
+    if (count) count.textContent = String(visible);
+  }
+  stock?.addEventListener('change', update);
+  sort?.addEventListener('change', update);
+</script>

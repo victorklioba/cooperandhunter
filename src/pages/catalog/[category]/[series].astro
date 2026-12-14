@@ -1,0 +1,34 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import ProductGrid from '../../../components/ProductGrid.astro';
+import ContactCta from '../../../components/ContactCta.astro';
+import Icon from '../../../components/Icon.astro';
+import { categories, type Category, type Series } from '../../../lib/catalog';
+import { url } from '../../../lib/site';
+
+export function getStaticPaths() {
+  return categories.flatMap((c) => c.series.filter((s) => s.products.length).map((s) => ({ params: { category: c.slug, series: s.slug }, props: { c, s } })));
+}
+const { c, s } = Astro.props as { c: Category; s: Series };
+const pdf = s.products.find((p) => p.pdf)?.pdf;
+const title = `${c.short === 'Мульти-спліт' ? '' : c.title + ' '}Cooper&Hunter ${s.title}`.trim();
+---
+<Base title={`${title} купити у Львові`} description={`${title}: ${s.products.length} моделей з цінами та наявністю. Офіційна гарантія, монтаж і сервіс у Львові.`}>
+  <div class="container-x">
+    <Breadcrumbs items={[{ label: 'Каталог', href: '/catalog/' }, { label: c.title, href: `/catalog/${c.slug}/` }, { label: s.title }]} />
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-3xl font-extrabold text-slate-900 sm:text-4xl">{title}</h1>
+        <p class="mt-2 text-slate-600">{c.title}, серія {s.title}.</p>
+      </div>
+      {pdf && <a href={url(pdf)} target="_blank" rel="noopener" class="btn-ghost"><Icon name="doc" />Інструкція серії (PDF)</a>}
+    </div>
+    <div class="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
+      <a href={url(`/catalog/${c.slug}/`)} class="chip">Усі серії</a>
+      {c.series.filter((x) => x.products.length).map((x) => <a href={url(`/catalog/${c.slug}/${x.slug}/`)} class:list={['chip', x.slug === s.slug && 'chip-active']} aria-current={x.slug === s.slug ? 'page' : undefined}>{x.title}</a>)}
+    </div>
+    <div class="mt-6"><ProductGrid items={s.products} /></div>
+    <div class="mt-12"><ContactCta /></div>
+  </div>
+</Base>

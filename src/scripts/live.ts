@@ -1,0 +1,43 @@
+// Оновлює ціну і наявність з бекенду після завантаження сторінки,
+// щоб статичний сайт показував актуальні дані між перезбірками.
+import { fmt, priceUah } from './cart';
+
+interface ApiModel { ItemCode: number; Price: number; Available_in_stock: number }
+
+async function post(endpoint: string, body: object): Promise<any> {
+  const res = await fetch(`${window.CH.api}/${endpoint}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(String(res.status));
+  return res.json();
+}
+
+function apply(models: ApiModel[]) {
+  const map = new Map(models.map((m) => [Number(m.ItemCode), m]));
+  document.querySelectorAll<HTMLElement>('[data-live-code]').forEach((el) => {
+    const m = map.get(Number(el.dataset.liveCode));
+    if (!m) return;
+    const inStock = Number(m.Available_in_stock) > 0;
+    el.querySelectorAll<HTMLElement>('[data-live-price]').forEach((p) => (p.textContent = fmt(priceUah(Number(m.Price)))));
+    el.querySelectorAll<HTMLElement>('[data-live-stock]').forEach((s) => {
+      s.textContent = inStock ? 'В наявності' : 'Під замовлення';
+      s.dataset.state = inStock ? 'in' : 'out';
+    });
+    el.querySelectorAll<HTMLElement>('[data-add-to-cart]').forEach((b) => (b.dataset.price = String(m.Price)));
+  });
+}
+
+export async function initLive() {
+  const series = new Set<string>();
+  const cats = new Set<string>();
+  document.querySelectorAll<HTMLElement>('[data-live-code]').forEach((el) => {
+    if (el.dataset.liveSeries) series.add(el.dataset.liveSeries);
+    else if (el.dataset.liveCategory) cats.add(el.dataset.liveCategory);
+  });
+  const jobs = [
+    ...[...series].map((s) => post('getModels', { subcategory: s }).then((r) => r.data || [])),
+    ...[...cats].map((c) => post('getProducts', { name: c }).then((r) => (r.data || []).flatMap((p: any) => p.models || []))),
+  ];
+  const results = await Promise.allSettled(jobs);
+  apply(results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])));
+}

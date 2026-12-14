@@ -1,0 +1,25 @@
+---
+import Icon from './Icon.astro';
+import type { Product } from '../lib/catalog';
+import { url, formatUah } from '../lib/site';
+interface Props { p: Product; eager?: boolean }
+const { p, eager = false } = Astro.props;
+const href = url(`/product/${p.slug}/`);
+---
+<article class="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md" data-live-code={p.code} data-live-series={p.seriesApi ?? undefined} data-live-category={p.seriesApi ? undefined : p.apiCategory}>
+  <a href={href} class="relative block aspect-square bg-white p-4">
+    <img src={url(p.image)} alt={p.name} width="640" height="640" loading={eager ? 'eager' : 'lazy'} decoding="async" class="h-full w-full object-contain transition group-hover:scale-[1.03]" />
+    {p.seriesTitle && <span class="absolute top-3 left-3 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand-700">{p.seriesTitle}</span>}
+  </a>
+  <div class="flex flex-1 flex-col gap-2 border-t border-slate-100 p-4">
+    <h3 class="text-[15px] leading-snug font-semibold text-slate-900"><a href={href} class="hover:text-brand-600">{p.name}</a></h3>
+    {p.area && <p class="text-xs text-slate-500">Площа приміщення до {p.area} м²</p>}
+    <p class="text-xs font-medium"><span data-live-stock data-state={p.inStock ? 'in' : 'out'} class="inline-flex items-center gap-1 data-[state=in]:text-emerald-600 data-[state=out]:text-amber-600">{p.inStock ? 'В наявності' : 'Під замовлення'}</span></p>
+    <div class="mt-auto flex items-end justify-between gap-2 pt-2">
+      <p class="text-lg font-bold whitespace-nowrap text-slate-900" data-live-price>{formatUah(p.price)}</p>
+      <button type="button" class="btn-primary !px-3 !py-2.5" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-image={p.image} data-url={`/product/${p.slug}/`} aria-label={`Додати в кошик ${p.name}`}>
+        <Icon name="cart" class="h-5 w-5" />
+      </button>
+    </div>
+  </div>
+</article>

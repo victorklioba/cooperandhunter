@@ -1,0 +1,139 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import { SITE, url } from '../lib/site';
+---
+<Base title="Кошик" description="Кошик фірмового магазину Cooper&Hunter у Львові." noindex>
+  <div class="container-x">
+    <Breadcrumbs items={[{ label: 'Кошик' }]} />
+    <h1 class="text-3xl font-extrabold text-slate-900">Кошик</h1>
+
+    <div class="mt-8 hidden card p-10 text-center" data-empty>
+      <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400"><Icon name="cart" class="h-7 w-7" /></span>
+      <p class="mt-4 text-lg font-semibold">Кошик порожній</p>
+      <p class="mt-1 text-slate-600">Оберіть кондиціонер у каталозі або зателефонуйте нам для консультації.</p>
+      <a href={url('/catalog/')} class="btn-primary mt-6">До каталогу</a>
+    </div>
+
+    <div class="mt-8 hidden card p-10 text-center" data-done>
+      <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Icon name="check" class="h-7 w-7" /></span>
+      <p class="mt-4 text-xl font-bold">Замовлення <span data-order-id></span> прийнято</p>
+      <p class="mt-1 text-slate-600">Менеджер зв'яжеться з вами найближчим часом, щоб підтвердити наявність, доставку і монтаж.</p>
+      <a href={url('/catalog/')} class="btn-ghost mt-6">Повернутися до каталогу</a>
+    </div>
+
+    <div class="mt-6 hidden grid-cols-1 gap-6 lg:grid-cols-[1fr_400px]" data-filled>
+      <ul class="space-y-3" data-list></ul>
+      <div class="space-y-4 lg:sticky lg:top-28 lg:self-start">
+        <div class="card p-5">
+          <div class="flex items-center justify-between text-slate-600"><span>Товарів</span><span data-count></span></div>
+          <div class="mt-2 flex items-center justify-between text-xl font-bold text-slate-900"><span>Разом</span><span data-total></span></div>
+          <p class="mt-2 text-xs text-slate-500">Монтаж і доставка розраховуються окремо. Онлайн-оплати немає: менеджер підтвердить замовлення телефоном.</p>
+        </div>
+        <form class="card space-y-4 p-5" data-order novalidate>
+          <h2 class="text-lg font-bold">Оформлення замовлення</h2>
+          <div><label class="label" for="o-name">Ім'я *</label><input class="input" id="o-name" name="Name" autocomplete="name" required maxlength="80" /></div>
+          <div><label class="label" for="o-phone">Телефон *</label><input class="input" id="o-phone" name="Phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+380" required /></div>
+          <div><label class="label" for="o-email">Email</label><input class="input" id="o-email" name="Email" type="email" inputmode="email" autocomplete="email" /></div>
+          <div><label class="label" for="o-notes">Коментар</label><textarea class="input min-h-24" id="o-notes" name="notes" maxlength="1000" placeholder="Потрібен монтаж, адреса, зручний час"></textarea></div>
+          <div class="hidden" aria-hidden="true"><label>Не заповнюйте <input name="website" tabindex="-1" autocomplete="off" /></label></div>
+          <p class="hidden rounded-xl bg-accent-500/10 px-4 py-3 text-sm text-accent-600" data-error role="alert"></p>
+          <button type="submit" class="btn-accent w-full text-base">Підтвердити замовлення</button>
+          <p class="text-center text-sm text-slate-500">або телефонуйте <a href={`tel:${SITE.phones[0].tel}`} class="font-semibold text-brand-700">{SITE.phones[0].label}</a></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import { getCart, saveCart, fmt, priceUah, type CartItem } from '../scripts/cart';
+    import { isBot, normalizePhone, send, setBusy } from '../scripts/forms';
+
+    const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+    const base = window.CH.base;
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+    function render() {
+      const items = getCart();
+      $('[data-empty]').classList.toggle('hidden', items.length > 0 || !$('[data-done]').classList.contains('hidden'));
+      $('[data-filled]').classList.toggle('hidden', items.length === 0);
+      $('[data-filled]').classList.toggle('grid', items.length > 0);
+      $('[data-list]').innerHTML = items.map((i, idx) => `
+        <li class="card flex gap-3 p-3 sm:gap-4 sm:p-4">
+          <a href="${base}${esc(i.url)}" class="shrink-0"><img src="${base}${esc(i.image)}" alt="" class="h-20 w-20 rounded-lg object-contain sm:h-24 sm:w-24" /></a>
+          <div class="flex min-w-0 flex-1 flex-col gap-2">
+            <a href="${base}${esc(i.url)}" class="font-semibold leading-snug break-words text-slate-900 hover:text-brand-600">${esc(i.name)}</a>
+            <div class="mt-auto flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center rounded-xl border border-slate-300" role="group" aria-label="Кількість">
+                <button type="button" class="px-3 py-1.5 text-lg" data-dec="${idx}" aria-label="Менше">−</button>
+                <span class="min-w-8 text-center font-semibold">${i.qty}</span>
+                <button type="button" class="px-3 py-1.5 text-lg" data-inc="${idx}" aria-label="Більше">+</button>
+              </div>
+              <p class="font-bold whitespace-nowrap">${fmt(priceUah(i.priceUsd) * i.qty)}</p>
+            </div>
+          </div>
+          <button type="button" class="self-start rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-accent-500" data-del="${idx}" aria-label="Видалити">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 18 18 6M6 6l12 12"/></svg>
+          </button>
+        </li>`).join('');
+      const count = items.reduce((s, i) => s + i.qty, 0);
+      const total = items.reduce((s, i) => s + priceUah(i.priceUsd) * i.qty, 0);
+      $('[data-count]').textContent = String(count);
+      $('[data-total]').textContent = fmt(total);
+    }
+
+    $('[data-list]').addEventListener('click', (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>('button');
+      if (!t) return;
+      const items = getCart();
+      const i = Number(t.dataset.inc ?? t.dataset.dec ?? t.dataset.del);
+      if (t.dataset.inc) items[i].qty++;
+      else if (t.dataset.dec) items[i].qty = Math.max(1, items[i].qty - 1);
+      else if (t.dataset.del) items.splice(i, 1);
+      saveCart(items);
+    });
+    document.addEventListener('cart:change', render);
+    render();
+
+    const form = $<HTMLFormElement>('[data-order]');
+    const err = $('[data-error]');
+    const showErr = (m: string) => { err.textContent = m; err.classList.remove('hidden'); };
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      err.classList.add('hidden');
+      const items: CartItem[] = getCart();
+      if (!items.length) return;
+      const f = new FormData(form);
+      const name = String(f.get('Name') || '').trim();
+      const phone = normalizePhone(String(f.get('Phone') || ''));
+      if (!name) return showErr("Вкажіть ім'я.");
+      if (!phone) return showErr('Вкажіть коректний номер телефону, наприклад 067 123 45 67.');
+      if (isBot(form)) return showErr('Спробуйте ще раз за кілька секунд.');
+      const orderId = crypto.randomUUID().split('-')[0];
+      const total = items.reduce((s, i) => s + priceUah(i.priceUsd) * i.qty, 0);
+      const notes = String(f.get('notes') || '').trim();
+      const btn = form.querySelector<HTMLButtonElement>('button[type=submit]');
+      setBusy(btn, true);
+      try {
+        await send('sendOrderSuccessMail', {
+          OrderId: orderId,
+          Name: name,
+          Phone: phone,
+          Email: String(f.get('Email') || '').trim() || '-',
+          Products: items.map((i) => `${i.name} x${i.qty}`).join(', '),
+          Products_price: items.map((i) => String(priceUah(i.priceUsd) * i.qty)).join(', '),
+          Products_code: items.map((i) => String(i.code)).join(', '),
+          message: `${notes ? notes + '\n' : ''}Разом: ${total} грн`,
+        });
+        saveCart([]);
+        $('[data-order-id]').textContent = `№${orderId}`;
+        $('[data-done]').classList.remove('hidden');
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch {
+        showErr('Не вдалося надіслати замовлення. Зателефонуйте нам, будь ласка: +38 (068) 310-15-65.');
+      } finally { setBusy(btn, false); }
+    });
+  </script>
+</Base>

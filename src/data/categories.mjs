@@ -1,0 +1,103 @@
+// Структура каталогу. "api" описує, як отримати товари з бекенду:
+//   { series: [...] }  -> POST /getModels { subcategory } для кожної серії
+//   { products: "..." } -> POST /getProducts { name }
+export const categories = [
+  {
+    slug: 'nastinni-kondytsionery',
+    title: 'Настінні кондиціонери',
+    short: 'Настінні',
+    legacy: 'Wall_Conditioners',
+    image: 'wall-conditioners',
+    description: 'Інверторні настінні спліт-системи Cooper&Hunter для квартири, будинку та офісу. Обігрів до -30 °C, Wi-Fi, клас A++ і вище.',
+    series: [
+      { api: 'Vital', slug: 'vital', title: 'Vital Inverter NG', pdf: 'Vital' },
+      { api: 'Veritas', slug: 'veritas', title: 'Veritas NG', pdf: 'Veritas' },
+      { api: 'Arctic', slug: 'arctic', title: 'Arctic NG Inverter', pdf: 'Arctic' },
+      { api: 'Daytona', slug: 'daytona', title: 'Daytona Inverter', pdf: 'Daytona' },
+      { api: 'Supreme Continental', slug: 'supreme-continental', title: 'Supreme Continental Inverter', pdf: 'Supreme Continental' },
+      { api: 'Majesty', slug: 'majesty', title: 'Majesty', pdf: 'Majesty' },
+      { api: 'VIP', slug: 'vip', title: 'VIP Inverter', pdf: 'VIP' },
+      { api: 'Supreme', slug: 'supreme', title: 'Supreme Inverter', pdf: 'Supreme' },
+      { api: 'Nature', slug: 'nature', title: 'Nature Inverter', pdf: 'Nature' },
+      { api: 'Consol', slug: 'konsolni', title: 'Консольні', pdf: 'Consol' },
+    ],
+  },
+  {
+    slug: 'multy-split-systemy',
+    title: 'Мульти-спліт системи',
+    short: 'Мульти-спліт',
+    legacy: 'Multi_split_Systems',
+    image: 'multi-split-systems',
+    description: 'Один зовнішній блок і кілька внутрішніх: настінні, касетні, консольні та канальні блоки Cooper&Hunter для кількох кімнат.',
+    series: [
+      { api: 'External', slug: 'zovnishni-bloky', title: 'Зовнішні блоки' },
+      { api: 'Vital(I)', slug: 'vital-i', title: 'Внутрішні блоки Vital Inverter NG' },
+      { api: 'Veritas(I)', slug: 'veritas-i', title: 'Внутрішні блоки Veritas' },
+      { api: 'Daytona(I)', slug: 'daytona-i', title: 'Внутрішні блоки Daytona' },
+      { api: 'Supreme Continental(I)', slug: 'supreme-continental-i', title: 'Внутрішні блоки Supreme Continental' },
+      { api: 'Cassette air conditioners(I)', slug: 'kasetni-i', title: 'Касетні внутрішні блоки' },
+      { api: 'Consol(I)', slug: 'konsolni-i', title: 'Консольні внутрішні блоки' },
+      { api: 'Duct air conditioners(I)', slug: 'kanalni-i', title: 'Канальні внутрішні блоки' },
+    ],
+  },
+  {
+    slug: 'teplovi-nasosy',
+    title: 'Теплові насоси',
+    short: 'Теплові насоси',
+    legacy: 'Heat_pumps',
+    image: 'Heat-pumps',
+    description: 'Теплові насоси повітря-вода Cooper&Hunter UNITERM для опалення та гарячого водопостачання будинку.',
+    products: 'Heat pumps',
+  },
+  {
+    slug: 'kanalni-kondytsionery',
+    title: 'Канальні кондиціонери',
+    short: 'Канальні',
+    legacy: 'Duct_air_conditioners',
+    image: 'cooper_hunter_air_master_plus',
+    description: 'Канальні кондиціонери Cooper&Hunter: приховане встановлення за стелею, рівномірний розподіл повітря по кількох приміщеннях.',
+    products: 'Duct air conditioners',
+  },
+  {
+    slug: 'kasetni-kondytsionery',
+    title: 'Касетні кондиціонери',
+    short: 'Касетні',
+    legacy: 'Cassette_air_conditioners',
+    image: 'casset-conditioners',
+    description: 'Касетні кондиціонери Cooper&Hunter для офісів, магазинів і ресторанів: монтаж у підвісну стелю, подача повітря в 4 сторони.',
+    products: 'Cassette air conditioners',
+  },
+  {
+    slug: 'pidlohovo-steli',
+    title: 'Підлогово-стельові кондиціонери',
+    short: 'Підлогово-стельові',
+    legacy: 'Floor_to_ceiling',
+    image: 'floorandceilings',
+    description: 'Універсальні підлогово-стельові кондиціонери Cooper&Hunter для великих приміщень.',
+    products: 'Floor-to-ceiling',
+  },
+  {
+    slug: 'osushuvachi-povitria',
+    title: 'Осушувачі повітря',
+    short: 'Осушувачі',
+    legacy: 'Air_dryers',
+    image: 'airdryers',
+    description: 'Побутові та професійні осушувачі повітря Cooper&Hunter: боротьба з вологою, пліснявою та конденсатом.',
+    products: 'Air dryers',
+  },
+];
+
+const TR = { а:'a',б:'b',в:'v',г:'h',ґ:'g',д:'d',е:'e',є:'ie',ж:'zh',з:'z',и:'y',і:'i',ї:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ь:'',ю:'iu',я:'ia',ы:'y',э:'e',ё:'e','\'':'','’':'' };
+// Латинські двійники кириличних літер у кодах моделей (СН, ІС тощо).
+const LOOKALIKE = { 'С':'C','Н':'H','І':'I','А':'A','В':'B','Е':'E','К':'K','М':'M','О':'O','Р':'P','Т':'T','Х':'X' };
+
+/** URL-slug з назви моделі: транслітерація + латиниця. */
+export function slugify(s) {
+  return String(s)
+    .replace(/([A-Z0-9-])([СНІАВЕКМОРТХ]+)|([СНІАВЕКМОРТХ]+)(?=[A-Z0-9-])/g, (m) => m.replace(/[СНІАВЕКМОРТХ]/g, (c) => LOOKALIKE[c]))
+    .toLowerCase()
+    .replace(/[а-яіїєґё'’]/g, (c) => TR[c] ?? '')
+    .replace(/\(wi-fi\)|wi-fi/gi, ' wifi ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}

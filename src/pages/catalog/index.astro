@@ -1,0 +1,33 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ContactCta from '../../components/ContactCta.astro';
+import { categories } from '../../lib/catalog';
+import { url } from '../../lib/site';
+---
+<Base title="Каталог кондиціонерів Cooper&Hunter у Львові" description="Каталог кліматичної техніки Cooper&Hunter: настінні кондиціонери, мульти-спліт системи, теплові насоси, канальні, касетні, підлогово-стельові кондиціонери та осушувачі повітря.">
+  <div class="container-x">
+    <Breadcrumbs items={[{ label: 'Каталог' }]} />
+    <h1 class="text-3xl font-extrabold text-slate-900 sm:text-4xl">Каталог Cooper&Hunter</h1>
+    <p class="mt-2 max-w-2xl text-slate-600">Оберіть категорію техніки. Ціни в гривнях, наявність на складі у Львові оновлюється автоматично.</p>
+    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {categories.map((c) => (
+        <div class="card flex flex-col overflow-hidden">
+          <a href={url(`/catalog/${c.slug}/`)} class="group flex items-center gap-4 p-4">
+            <img src={url(`/img/site/${c.image}.webp`)} alt="" loading="lazy" class="h-24 w-24 shrink-0 object-contain transition group-hover:scale-105" />
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 group-hover:text-brand-600">{c.title}</h2>
+              <p class="text-sm text-slate-500">{c.products.length} моделей, {c.products.filter((p) => p.inStock).length} в наявності</p>
+            </div>
+          </a>
+          {c.series.length > 0 && (
+            <div class="flex flex-wrap gap-2 border-t border-slate-100 p-4">
+              {c.series.filter((s) => s.products.length).map((s) => <a href={url(`/catalog/${c.slug}/${s.slug}/`)} class="chip !text-xs">{s.title}</a>)}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+    <div class="mt-12"><ContactCta /></div>
+  </div>
+</Base>

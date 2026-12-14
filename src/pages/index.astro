@@ -1,0 +1,139 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import ProductCard from '../components/ProductCard.astro';
+import ContactCta from '../components/ContactCta.astro';
+import { categories, products, byPrice } from '../lib/catalog';
+import { SITE, url } from '../lib/site';
+
+const popular = ['vital', 'veritas', 'arctic', 'daytona']
+  .map((s) => products.filter((p) => p.seriesSlug === s && p.inStock).sort(byPrice)[0])
+  .filter(Boolean);
+const slides = [
+  { img: '/img/site/cooper-promo4.webp', alt: 'Теплові насоси Cooper&Hunter на фреоні R32', href: '/catalog/nastinni-kondytsionery/' },
+  { img: '/img/site/cooper-promo5.webp', alt: 'Кондиціонери Cooper&Hunter', href: '/catalog/' },
+  { img: '/img/site/cooper-promo1.webp', alt: 'Акції Cooper&Hunter', href: '/catalog/' },
+];
+const perks = [
+  { icon: 'shield', title: 'Офіційна гарантія', text: '2 роки від виробника, до 5 років із нашим сервісом' },
+  { icon: 'wrench', title: 'Власний монтаж', text: 'Штатні сертифіковані монтажники, товстостінна мідь' },
+  { icon: 'snow', title: 'Сервісний центр', text: 'Авторизований сервіс C&H у Львові та Тернополі' },
+  { icon: 'truck', title: 'Склад у Львові', text: 'Більшість моделей в наявності, швидка доставка' },
+];
+---
+<Base title="Cooper&Hunter | Кондиціонери у Львові з монтажем | Фірмовий магазин" description="Офіційний представник Cooper&Hunter у Львові. Кондиціонери, мульти-спліт системи, теплові насоси та осушувачі з установкою. Гарантія, сервіс, професійна консультація.">
+  <section class="bg-gradient-to-b from-white to-slate-50">
+    <div class="container-x grid grid-cols-1 items-center gap-8 py-8 lg:grid-cols-[1.05fr_1fr] lg:py-14">
+      <div>
+        <span class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">Офіційний дистриб'ютор Cooper&Hunter</span>
+        <h1 class="mt-4 text-3xl leading-tight font-extrabold text-slate-900 sm:text-4xl lg:text-5xl">Кондиціонери Cooper&Hunter у Львові <span class="text-brand-600">з монтажем і гарантією</span></h1>
+        <p class="mt-4 max-w-xl text-base text-slate-600 sm:text-lg">Компанія Еко-СТ підбирає, доставляє та встановлює кліматичну техніку Cooper&Hunter у Львівській та Тернопільській областях. Від консультації до сервісу після гарантії.</p>
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+          <a href={url('/catalog/')} class="btn-primary text-base">Перейти до каталогу <Icon name="chevron" class="h-4 w-4" /></a>
+          <a href={`tel:${SITE.phones[0].tel}`} class="btn-ghost text-base"><Icon name="phone" />{SITE.phones[0].label}</a>
+        </div>
+        <dl class="mt-8 grid max-w-md grid-cols-3 gap-4 text-center">
+          <div class="card p-3"><dt class="text-xs text-slate-500">моделей</dt><dd class="text-2xl font-bold text-slate-900">{products.length}</dd></div>
+          <div class="card p-3"><dt class="text-xs text-slate-500">в наявності</dt><dd class="text-2xl font-bold text-emerald-600">{products.filter((p) => p.inStock).length}</dd></div>
+          <div class="card p-3"><dt class="text-xs text-slate-500">гарантія</dt><dd class="text-2xl font-bold text-slate-900">до 5 р.</dd></div>
+        </dl>
+      </div>
+      <div class="relative">
+        <div class="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl shadow-lg" data-slider>
+          {slides.map((s, i) => (
+            <a href={url(s.href)} class="w-full shrink-0 snap-center">
+              <img src={url(s.img)} alt={s.alt} width="1280" height="400" class="aspect-[16/5] w-full object-cover" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} />
+            </a>
+          ))}
+        </div>
+        <div class="mt-3 flex justify-center gap-2" data-slider-dots>
+          {slides.map((_, i) => <button type="button" class="h-2 w-6 rounded-full bg-slate-300 aria-[current=true]:bg-brand-600" aria-label={`Слайд ${i + 1}`} data-i={i} aria-current={i === 0 ? 'true' : 'false'}></button>)}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container-x py-10">
+    <div class="flex items-end justify-between gap-4">
+      <h2 class="text-2xl font-bold text-slate-900 sm:text-3xl">Каталог</h2>
+      <a href={url('/catalog/')} class="text-sm font-semibold text-brand-600 hover:underline">Усі категорії</a>
+    </div>
+    <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+      {categories.map((c) => (
+        <a href={url(`/catalog/${c.slug}/`)} class="card group flex flex-col overflow-hidden transition hover:shadow-md">
+          <div class="aspect-[4/3] bg-white p-3"><img src={url(`/img/site/${c.image}.webp`)} alt={c.title} loading="lazy" width="600" height="450" class="h-full w-full object-contain transition group-hover:scale-105" /></div>
+          <div class="border-t border-slate-100 p-3 sm:p-4">
+            <h3 class="text-sm leading-snug font-semibold text-slate-900 sm:text-base">{c.title}</h3>
+            <p class="mt-0.5 text-xs text-slate-500">{c.products.length} моделей</p>
+          </div>
+        </a>
+      ))}
+      <a href={url('/docs/cooper-hunter-catalog-2025.pdf')} target="_blank" rel="noopener" class="card group flex flex-col overflow-hidden bg-brand-50 transition hover:shadow-md">
+        <div class="aspect-[4/3] p-3"><img src={url('/img/site/catalog-2025.webp')} alt="Каталог Cooper&Hunter 2025" loading="lazy" class="h-full w-full object-contain" /></div>
+        <div class="border-t border-brand-100 p-3 sm:p-4">
+          <h3 class="text-sm font-semibold text-brand-700 sm:text-base">Каталог 2025</h3>
+          <p class="mt-0.5 text-xs text-slate-500">PDF, усі серії</p>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section class="container-x py-6">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {perks.map((p) => (
+        <div class="card flex gap-4 p-5">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Icon name={p.icon} class="h-6 w-6" /></span>
+          <div><h3 class="font-semibold text-slate-900">{p.title}</h3><p class="mt-1 text-sm text-slate-600">{p.text}</p></div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  {popular.length > 0 && (
+    <section class="container-x py-10">
+      <h2 class="text-2xl font-bold text-slate-900 sm:text-3xl">Популярні інверторні моделі</h2>
+      <p class="mt-1 text-slate-600">Найдоступніші моделі популярних серій, які є на складі.</p>
+      <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {popular.map((p) => <ProductCard p={p!} />)}
+      </div>
+    </section>
+  )}
+
+  <section class="container-x py-10">
+    <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
+      <img src={url('/img/site/store.webp')} alt="Фірмовий магазин Cooper&Hunter" loading="lazy" class="w-full rounded-3xl object-cover shadow-sm lg:max-h-[520px]" />
+      <div class="prose-ch">
+        <h2 class="!mt-0">Фірмовий магазин Cooper&Hunter в Україні</h2>
+        <p>Компанія <strong>Еко-СТ</strong> є офіційним дистриб'ютором <a href={url('/about/')}>Cooper&Hunter</a> з продажу кліматичної техніки в Україні. Ми також забезпечуємо професійний <a href={url('/installation/')}>монтаж</a> кондиціонерів і мульти-спліт систем у Львівській та Тернопільській областях.</p>
+        <p>Наша місія: правильний підбір, доставка та монтаж кондиціонерів. Звертаючись до нас, ви отримуєте повний набір послуг від продажу до встановлення, гарантійного та післягарантійного <a href={url('/warranty/')}>обслуговування</a>.</p>
+        <ul>
+          <li>Висока енергоефективність: економія на рахунках за електроенергію.</li>
+          <li>Якість і надійність: техніка служить довго і потребує мінімального обслуговування.</li>
+          <li>Широкий асортимент: кондиціонери, теплові насоси, мульти-спліт системи, осушувачі.</li>
+          <li>Технічна підтримка з установки та сервісу.</li>
+        </ul>
+        <p>Ми пропонуємо тільки оригінальні товари бренду, повний асортимент Cooper&Hunter, якісну підтримку до та після продажу і регулярні акції на топ-моделі.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="container-x py-6"><ContactCta /></section>
+
+  <script>
+    import { initLive } from '../scripts/live';
+    initLive();
+    const track = document.querySelector<HTMLElement>('[data-slider]');
+    const dots = [...document.querySelectorAll<HTMLButtonElement>('[data-slider-dots] button')];
+    if (track && dots.length) {
+      let i = 0;
+      const go = (n: number) => { i = (n + dots.length) % dots.length; track.scrollTo({ left: track.clientWidth * i, behavior: 'smooth' }); };
+      dots.forEach((d) => d.addEventListener('click', () => go(Number(d.dataset.i))));
+      track.addEventListener('scroll', () => {
+        const n = Math.round(track.scrollLeft / track.clientWidth);
+        i = n;
+        dots.forEach((d, k) => d.setAttribute('aria-current', String(k === n)));
+      }, { passive: true });
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!document.hidden) go(i + 1); }, 6000);
+    }
+  </script>
+</Base>
