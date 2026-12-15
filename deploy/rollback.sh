@@ -36,5 +36,8 @@ fi
 
 ln -sfn "$releases/$target" "$web_root/current.tmp"
 mv -Tf "$web_root/current.tmp" "$web_root/current"
+# Пауза автоматичних збірок, щоб таймери не повернули зламану версію з main
+echo "$target" > "$web_root/HOLD"
 echo "Сайт повернуто на $target (було $current)"
-echo "Увага: таймер оновлень перезбере сайт з main о 05:00 UTC або після нового коміту."
+echo "Автоматичні збірки на паузі (ціни й наявність не оновлюються)."
+echo "Коли main виправлено: rm $web_root/HOLD && sudo systemctl start cooperandhunter-build"

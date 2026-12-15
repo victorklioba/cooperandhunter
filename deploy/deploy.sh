@@ -23,6 +23,8 @@ main() {
 
   export SITE_URL="${SITE_URL:-https://cooperandhunter.lviv.ua}"
   export BASE_PATH="${BASE_PATH:-/}"
+  # source не експортує змінні, а fetch-catalog.mjs читає CH_API з оточення
+  export CH_API="${CH_API:-https://api.cooperandhunter.lviv.ua/api/v1}"
 
   mkdir -p "$web_root/releases"
 
@@ -30,6 +32,13 @@ main() {
   exec 9>"$app_dir/.deploy.lock"
   if ! flock -n 9; then
     echo "Інша збірка вже йде, пропускаю."
+    return 0
+  fi
+
+  # Після rollback.sh автоматичні збірки на паузі, інакше таймер за 10 хвилин поверне main
+  if [[ -f "$web_root/HOLD" && "${FORCE:-0}" != 1 ]]; then
+    echo "Сайт закріплено на $(cat "$web_root/HOLD") після відкату, збірку пропускаю."
+    echo "Зняти: rm $web_root/HOLD (або FORCE=1 deploy.sh)"
     return 0
   fi
 
@@ -62,6 +71,7 @@ main() {
   # Атомарне перемикання: nginx завжди бачить або стару, або нову версію повністю
   ln -sfn "$release" "$web_root/current.tmp"
   mv -Tf "$web_root/current.tmp" "$web_root/current"
+  rm -f "$web_root/HOLD"
   echo "Опубліковано: $release"
 
   # Лишаємо останні $keep версій для відкату (rollback.sh)

@@ -190,6 +190,8 @@ sudo systemctl start cooperandhunter-build
 sudo -u cooperandhunter /opt/cooperandhunter/src/deploy/rollback.sh --list
 sudo -u cooperandhunter /opt/cooperandhunter/src/deploy/rollback.sh             # на одну назад
 sudo -u cooperandhunter /opt/cooperandhunter/src/deploy/rollback.sh 20261215-050012
+# Після відкату автоматичні збірки на паузі. Коли main виправлено:
+sudo rm /var/www/cooperandhunter/HOLD && sudo systemctl start cooperandhunter-build
 
 # Логи nginx
 sudo tail -f /var/log/nginx/access.log /var/log/nginx/error.log
