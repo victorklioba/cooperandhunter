@@ -54,5 +54,39 @@ await writeFile(join(dist, 'manifest.webmanifest'), JSON.stringify({
   display: 'standalone', background_color: '#ffffff', theme_color: '#1d4f9c',
   icons: [{ src: `${base}/apple-touch-icon.png`, sizes: '180x180', type: 'image/png' }],
 }, null, 1));
+
+// llms.txt: короткий опис магазину для AI-асистентів (llmstxt.org)
+const { faq } = await import('../src/data/faq.mjs');
+const abs = (p) => `${site}${base}${p}`;
+const uah = (usd) => Math.round(usd * 46).toLocaleString('uk-UA').replace(/ /g, ' ');
+const lines = [
+  '# Cooper&Hunter Львів (Еко-СТ)',
+  '',
+  '> Фірмовий магазин кондиціонерів Cooper&Hunter у Львові: продаж, монтаж і сервіс кліматичної техніки у Львівській та Тернопільській областях. Еко-СТ є офіційним дистриб\'ютором Cooper&Hunter. Ціни в гривнях, наявність оновлюється щодня зі складу у Львові.',
+  '',
+  '- Адреса салону: м. Львів, вул. Калнишевського, 16/1 (пн-пт 9:00-17:00)',
+  '- Телефон продажу: +38 (068) 310-15-65; сервіс: (097) 310-15-65',
+  '- Стандартний монтаж настінного кондиціонера 09-12: 8 500 грн',
+  '- Гарантія: 2 роки, до 5 років при щорічному сервісі в нашій компанії',
+  '',
+  '## Каталог',
+  '',
+];
+for (const c of categories) {
+  const all = Object.values(catalog.categories[c.slug] || {}).flat();
+  const priced = all.filter((m) => m.priceUsd > 0 && !/модуль/i.test(m.name));
+  const from = priced.length ? `, ціни від ${uah(Math.min(...priced.map((m) => m.priceUsd)))} грн` : '';
+  const ser = c.series ? ` Серії: ${c.series.map((x) => x.title).join(', ')}.` : '';
+  lines.push(`- [${c.title}](${abs(`/catalog/${c.slug}/`)}): моделей у каталозі ${all.length}${from}.${ser}`);
+}
+lines.push('', '## Покупцям', '',
+  `- [Монтаж кондиціонерів](${abs('/installation/')}): що входить у стандартний монтаж і що оплачується окремо`,
+  `- [Гарантія і сервіс](${abs('/warranty/')}): сервісний центр, чистка, ремонт, розширена гарантія`,
+  `- [Контакти](${abs('/contacts/')}): адреса, телефони, карта`,
+  `- [Інверторні кондиціонери](${abs('/articles/invertorni-kondytsionery/')}): переваги і як обрати`,
+  '', '## Часті питання', '');
+for (const f of faq) lines.push(`### ${f.q}`, '', f.a, '');
+lines.push('## Optional', '', `- [Повна карта сайту](${abs('/sitemap-index.xml')})`, `- [Каталог 2025, PDF](${abs('/docs/cooper-hunter-catalog-2025.pdf')})`, '');
+await writeFile(join(dist, 'llms.txt'), lines.join('\n'));
 await writeFile(join(dist, '.nojekyll'), '');
-console.log(`postbuild: ${n} redirect-сторінок, robots.txt, manifest`);
+console.log(`postbuild: ${n} redirect-сторінок, robots.txt, manifest, llms.txt`);

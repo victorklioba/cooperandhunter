@@ -2,6 +2,8 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import ProductCard from '../components/ProductCard.astro';
+import Faq from '../components/Faq.astro';
+import { faqLd } from '../data/faq.mjs';
 import { categories, products, byPrice } from '../lib/catalog';
 import { SITE, url, formatUah } from '../lib/site';
 
@@ -26,7 +28,7 @@ const sizing = [
   { m: '24', a: 'до 70 м²', d: 'зал, магазин, open space' },
 ];
 ---
-<Base title="Кондиціонери Cooper&Hunter у Львові з монтажем | Фірмовий магазин" description="Фірмовий магазин Cooper&Hunter у Львові: кондиціонери, мульти-спліт системи, теплові насоси та осушувачі з установкою. Офіційна гарантія до 5 років, монтаж від 8 500 грн, склад у Львові.">
+<Base title="Кондиціонери Cooper&Hunter у Львові з монтажем | Фірмовий магазин" description="Фірмовий магазин Cooper&Hunter у Львові: кондиціонери, мульти-спліт системи, теплові насоси та осушувачі з установкою. Офіційна гарантія до 5 років, монтаж від 8 500 грн, склад у Львові." jsonLd={faqLd()}>
   <!-- Hero -->
   <section class="container-x pt-4 lg:pt-6">
     <div class="relative overflow-hidden rounded-[20px] bg-brand-900">
@@ -164,6 +166,8 @@ const sizing = [
     </div>
     <p class="mt-3 text-[14px] text-mute">Сонячна сторона, останній поверх або багато техніки в кімнаті: беріть модель на крок потужнішу. Точно порадимо за телефоном <a href={`tel:${SITE.phones[0].tel}`} class="font-medium text-cold">{SITE.phones[0].label}</a>.</p>
   </section>
+
+  <Faq />
 
   <!-- SEO -->
   <section class="container-x pt-14">

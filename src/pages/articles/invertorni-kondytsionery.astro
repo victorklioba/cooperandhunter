@@ -16,9 +16,22 @@ const reasons = [
   'Можливість використання цілий рік.',
 ];
 const title = 'Інверторні кондиціонери: переваги та причини популярності';
-const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: title, inLanguage: 'uk', author: { '@type': 'Organization', name: 'Cooper&Hunter Львів' } };
+const pageUrl = new URL(url('/articles/invertorni-kondytsionery/'), Astro.site).href;
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: title,
+  description: 'Чому інверторні кондиціонери економніші на 30-40%, гріють узимку до -30 °C і як обрати серію Cooper&Hunter.',
+  inLanguage: 'uk',
+  image: new URL(url('/og/site__interior.jpg'), Astro.site).href,
+  datePublished: '2025-01-20',
+  dateModified: '2026-12-15',
+  mainEntityOfPage: pageUrl,
+  author: { '@type': 'Organization', name: 'Cooper&Hunter Львів (Еко-СТ)', url: new URL(url('/'), Astro.site).href },
+  publisher: { '@type': 'Organization', name: 'Cooper&Hunter Львів (Еко-СТ)', logo: { '@type': 'ImageObject', url: new URL(url('/img/site/ch-logo.png'), Astro.site).href } },
+};
 ---
-<Base title={title} description="Інверторні кондиціонери Cooper&Hunter: економія 30-40%, обігрів до -30 °C, Wi-Fi. Які серії обрати і як підібрати потужність." image="/img/site/interior.webp" jsonLd={ld}>
+<Base title={title} description="Інверторні кондиціонери Cooper&Hunter: економія 30-40%, обігрів до -30 °C, Wi-Fi. Які серії обрати і як підібрати потужність." image="/img/site/interior.webp" ogType="article" jsonLd={ld}>
   <div class="container-x">
     <Breadcrumbs items={[{ label: 'Статті', href: '/articles/' }, { label: 'Інверторні кондиціонери' }]} />
     <article class="prose-ch mx-auto max-w-3xl">
