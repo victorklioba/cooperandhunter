@@ -19,19 +19,19 @@ const title = `${c.short === 'Мульти-спліт' ? '' : c.title + ' '}Coop
 <Base title={`${title} купити у Львові`} description={`${title}: ${s.products.length} моделей з цінами та наявністю. Офіційна гарантія, монтаж і сервіс у Львові.`}>
   <div class="container-x">
     <Breadcrumbs items={[{ label: 'Каталог', href: '/catalog/' }, { label: c.title, href: `/catalog/${c.slug}/` }, { label: s.title }]} />
-    <header class="grid grid-cols-1 gap-6 pt-6 pb-8 lg:grid-cols-[1fr_auto] lg:items-end lg:pt-10">
+    <header class="grid grid-cols-1 gap-4 pt-2 pb-6 lg:grid-cols-[1fr_auto] lg:items-end">
       <div>
         <p class="eyebrow">{c.title} · серія</p>
-        <h1 class="mt-4 text-[2.2rem] leading-[1.05] font-semibold sm:text-5xl lg:text-[3.5rem]">{s.title}</h1>
-        {heat != null && <p class="mt-4 text-lg text-ink-2">Обігрів при морозі до <span class="mono text-cold">{heat}°C</span>, {s.products.length} {s.products.length < 5 ? 'моделі' : 'моделей'} в серії.</p>}
+        <h1 class="mt-2 text-[1.75rem] leading-tight font-bold sm:text-4xl">{s.title}</h1>
+        {heat != null && <p class="mt-3 text-[16px] text-ink-2">Обігрів при морозі до <span class="mono text-cold">{heat}°C</span>, {s.products.length} {s.products.length < 5 ? 'моделі' : 'моделей'} в серії.</p>}
       </div>
       {pdf && <a href={url(pdf)} target="_blank" rel="noopener" class="btn-ghost self-start lg:self-end"><Icon name="doc" class="h-4 w-4" />Інструкція серії, PDF</a>}
     </header>
-    <nav class="no-scrollbar -mx-4 mb-8 flex gap-2 overflow-x-auto px-4" aria-label="Серії">
+    <nav class="no-scrollbar -mx-4 mb-6 flex gap-2 overflow-x-auto px-4" aria-label="Серії">
       <a href={url(`/catalog/${c.slug}/`)} class="chip">Усі серії</a>
       {c.series.filter((x) => x.products.length).map((x) => <a href={url(`/catalog/${c.slug}/${x.slug}/`)} class:list={['chip', x.slug === s.slug && 'chip-active']} aria-current={x.slug === s.slug ? 'page' : undefined}>{x.title.replace('Внутрішні блоки ', '')}</a>)}
     </nav>
-    <ProductGrid items={s.products} />
+    <ProductGrid items={s.products} showSeries={false} />
     <div class="mt-24"><ContactCta /></div>
   </div>
 </Base>

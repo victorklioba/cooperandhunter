@@ -8,6 +8,7 @@ export interface Product {
   id: string;
   code: number;
   name: string;
+  displayName: string;
   slug: string;
   apiCategory: string;
   apiSubcategory: string;
@@ -93,6 +94,7 @@ export const categories: Category[] = CATS.map((c: any) => {
     const pdfKey = series?.pdf ?? (c.series ? null : m.subcategory);
     const p: Product = {
       id: m.id, code: m.code, name: m.name, slug,
+      displayName: /^(CH|СН|СH|CHML)[-\s]/u.test(m.name) ? `${c.noun} Cooper&Hunter ${m.name}` : m.name.charAt(0).toUpperCase() + m.name.slice(1),
       apiCategory: m.category, apiSubcategory: m.subcategory,
       categorySlug: c.slug, categoryTitle: c.title,
       seriesSlug: series?.slug ?? null, seriesTitle: series?.title ?? null, seriesApi: series?.api ?? null,

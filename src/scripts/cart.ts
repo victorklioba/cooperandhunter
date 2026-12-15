@@ -1,11 +1,13 @@
 import { toast } from './menu';
 
-export interface CartItem { code: number; name: string; priceUsd: number; image: string; url: string; qty: number }
+export interface CartItem { code: number; name: string; priceUsd: number; image: string; url: string; qty: number; uah?: number }
 const KEY = 'ch-cart-v2';
 
 declare global { interface Window { CH: { base: string; api: string; rate: number } } }
 
 export const priceUah = (usd: number) => Math.round(usd * window.CH.rate);
+/** Ціна позиції в грн: фіксована (послуги) або з USD за курсом. */
+export const itemPrice = (i: Pick<CartItem, 'priceUsd' | 'uah'>) => i.uah ?? priceUah(i.priceUsd);
 export const fmt = (n: number) => new Intl.NumberFormat('uk-UA').format(n) + ' грн';
 
 export function getCart(): CartItem[] {
@@ -39,7 +41,10 @@ export function initCart() {
     e.preventDefault();
     const d = btn.dataset;
     addToCart({ code: Number(d.code), name: d.name!, priceUsd: Number(d.price), image: d.image!, url: d.url! });
-    toast(`Додано в кошик: ${d.name}`);
+    if (d.withInstall) {
+      addToCart({ code: 0, name: 'Стандартний монтаж кондиціонера (09, 12)', priceUsd: 0, uah: Number(d.withInstall), image: '/img/site/install.webp', url: '/installation/' });
+    }
+    toast(d.withInstall ? `Додано в кошик разом з монтажем: ${d.name}` : `Додано в кошик: ${d.name}`);
     const label = btn.querySelector('[data-label]');
     if (label) {
       const prev = label.textContent;

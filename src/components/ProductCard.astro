@@ -4,37 +4,45 @@ import { url, formatUah } from '../lib/site';
 interface Props { p: Product; eager?: boolean }
 const { p, eager = false } = Astro.props;
 const href = url(`/product/${p.slug}/`);
-// Коротка назва: описовий префікс («Зовнішній блок», «Модуль...») окремо від коду моделі
-const idx = p.name.search(/(?:CHML|CH|СН|СH)[-\s]/u);
-const code = idx > 0 ? p.name.slice(idx).trim() : p.name;
-const prefix = idx > 0 ? p.name.slice(0, idx).trim() : '';
-const facts = [
-  p.area ? `${p.area} м²` : null,
-  p.heatMin != null ? `обігрів до ${p.heatMin}°` : null,
-  p.seer ? `SEER ${p.seer}` : null,
-].filter(Boolean);
+const wifi = /wi-?fi/i.test(p.name);
+const inverter = /інвертор|inverter/i.test(`${p.name} ${p.seriesTitle ?? ''} ${p.categoryTitle}`) || p.categorySlug === 'nastinni-kondytsionery';
+const title = p.displayName;
+const specs = [
+  p.area ? ['Площа', `до ${p.area} м²`] : null,
+  p.heatMin != null ? ['Обігрів до', `${p.heatMin} °C`] : null,
+  p.seer ? ['SEER', p.seer] : null,
+].filter(Boolean) as [string, string][];
 ---
-<article class="group relative flex h-full flex-col border-line bg-paper" data-live-code={p.code} data-live-series={p.seriesApi ?? undefined} data-live-category={p.seriesApi ? undefined : p.apiCategory}>
-  <a href={href} class="relative block aspect-[5/4] overflow-hidden bg-paper-2" tabindex="-1" aria-hidden="true">
-    <img src={url(p.image)} alt="" width="640" height="640" loading={eager ? 'eager' : 'lazy'} decoding="async" class="img-multiply h-full w-full object-contain p-5 transition-transform duration-500 group-hover:scale-[1.04]" />
-  </a>
-  <div class="flex flex-1 flex-col pt-4">
-    <p class="eyebrow">{p.seriesTitle ?? p.categoryTitle}</p>
-    <h3 class="mt-1.5 leading-snug">
-      <a href={href} class="after:absolute after:inset-0">
-        {prefix && <span class="block text-[13px] font-normal text-mute first-letter:uppercase line-clamp-2">{prefix}</span>}
-        <span class="mono text-[15px] font-medium break-words text-ink group-hover:text-cold">{code}</span>
-      </a>
+<article class="group relative flex h-full flex-col rounded-[14px] border border-line bg-white p-3 transition-shadow hover:shadow-[0_8px_30px_-12px_rgba(22,27,38,.25)] sm:p-4" data-live-code={p.code} data-live-series={p.seriesApi ?? undefined} data-live-category={p.seriesApi ? undefined : p.apiCategory}>
+  <div class="relative">
+    <a href={href} class="block aspect-square" tabindex="-1" aria-hidden="true">
+      <img src={url(p.image)} alt="" width="640" height="640" loading={eager ? 'eager' : 'lazy'} decoding="async" class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]" />
+    </a>
+    <div class="absolute top-0 left-0 flex flex-col items-start gap-1">
+      {p.heatMin != null && p.heatMin <= -25 && <span class="rounded-md bg-cold px-1.5 py-0.5 text-[11px] font-semibold text-white">до {p.heatMin}°C</span>}
+      {wifi && <span class="rounded-md bg-cold-50 px-1.5 py-0.5 text-[11px] font-semibold text-cold">Wi-Fi</span>}
+    </div>
+  </div>
+  <div class="mt-3 flex flex-1 flex-col">
+    <p class="text-[12px] text-mute">{p.seriesTitle ? `Серія ${p.seriesTitle}` : p.categoryTitle}{inverter && p.categorySlug !== 'osushuvachi-povitria' ? ' · інвертор' : ''}</p>
+    <h3 class="mt-1 line-clamp-3 text-[14px] leading-snug font-medium sm:text-[15px]">
+      <a href={href} class="text-ink after:absolute after:inset-0 group-hover:text-cold">{title}</a>
     </h3>
-    {facts.length > 0 && <p class="mt-2 text-[13px] text-ink-2">{facts.join(' · ')}</p>}
-    <div class="mt-auto flex items-end justify-between gap-3 pt-4">
-      <div>
-        <p class="text-[1.05rem] font-semibold whitespace-nowrap text-ink sm:text-[1.15rem]" data-live-price>{formatUah(p.price)}</p>
-        <p class="mt-0.5 text-[12px]"><span data-live-stock data-state={p.inStock ? 'in' : 'out'} class="inline-flex items-center gap-1.5 before:h-1.5 before:w-1.5 before:rounded-full data-[state=in]:text-ok data-[state=in]:before:bg-ok data-[state=out]:text-warn data-[state=out]:before:bg-warn">{p.inStock ? 'В наявності' : 'Під замовлення'}</span></p>
+    {specs.length > 0 && (
+      <dl class="mt-2.5 hidden space-y-1 text-[13px] sm:block">
+        {specs.map(([k, v]) => <div class="flex justify-between gap-2 border-b border-dashed border-line pb-1"><dt class="text-mute">{k}</dt><dd class="font-medium text-ink-2">{v}</dd></div>)}
+      </dl>
+    )}
+    {specs.length > 0 && <p class="mt-1.5 text-[12px] text-ink-2 sm:hidden">{specs.slice(0, 2).map(([, v]) => v).join(' · ')}</p>}
+    <div class="mt-auto pt-3">
+      <p class="text-[12px]"><span data-live-stock data-state={p.inStock ? 'in' : 'out'} class="font-medium data-[state=in]:text-ok data-[state=out]:text-warn">{p.inStock ? '✓ В наявності' : 'Під замовлення'}</span></p>
+      <div class="mt-1 flex items-center justify-between gap-2">
+        <p class="text-[1.1rem] font-bold whitespace-nowrap text-ink sm:text-[1.3rem]" data-live-price>{formatUah(p.price)}</p>
+        <button type="button" class="relative z-10 inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-heat px-3 text-[14px] font-semibold text-white transition-colors hover:bg-heat-2 sm:px-4" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-image={p.image} data-url={`/product/${p.slug}/`} aria-label={`Купити ${p.name}`}>
+          <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272"/></svg>
+          <span data-label class="hidden sm:inline">Купити</span>
+        </button>
       </div>
-      <button type="button" class="relative z-10 inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-[3px] border border-ink text-[13px] font-semibold sm:w-auto sm:px-3 text-ink transition-colors hover:bg-ink hover:text-white" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-image={p.image} data-url={`/product/${p.slug}/`} aria-label={`Додати в кошик ${p.name}`}>
-        <svg class="h-[18px] w-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-label class="hidden sm:inline">У кошик</span>
-      </button>
     </div>
   </div>
 </article>

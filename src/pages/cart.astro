@@ -7,7 +7,7 @@ import { SITE, url } from '../lib/site';
 <Base title="Кошик" description="Кошик фірмового магазину Cooper&Hunter у Львові." noindex>
   <div class="container-x">
     <Breadcrumbs items={[{ label: 'Кошик' }]} />
-    <h1 class="pt-6 text-[2.2rem] leading-none font-semibold sm:text-5xl">Кошик</h1>
+    <h1 class="pt-4 text-3xl font-bold sm:text-4xl">Кошик</h1>
 
     <div class="mt-8 hidden card p-10 text-center" data-empty>
       <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-paper-2 text-mute"><Icon name="cart" class="h-7 w-7" /></span>
@@ -47,7 +47,7 @@ import { SITE, url } from '../lib/site';
   </div>
 
   <script>
-    import { getCart, saveCart, fmt, priceUah, type CartItem } from '../scripts/cart';
+    import { getCart, saveCart, fmt, itemPrice, type CartItem } from '../scripts/cart';
     import { isBot, normalizePhone, send, setBusy } from '../scripts/forms';
 
     const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -70,7 +70,7 @@ import { SITE, url } from '../lib/site';
                 <span class="min-w-8 text-center font-semibold">${i.qty}</span>
                 <button type="button" class="px-3 py-1.5 text-lg" data-inc="${idx}" aria-label="Більше">+</button>
               </div>
-              <p class="font-bold whitespace-nowrap">${fmt(priceUah(i.priceUsd) * i.qty)}</p>
+              <p class="font-bold whitespace-nowrap">${fmt(itemPrice(i) * i.qty)}</p>
             </div>
           </div>
           <button type="button" class="self-start rounded-[4px] p-1.5 text-mute hover:bg-paper-2 hover:text-heat" data-del="${idx}" aria-label="Видалити">
@@ -78,7 +78,7 @@ import { SITE, url } from '../lib/site';
           </button>
         </li>`).join('');
       const count = items.reduce((s, i) => s + i.qty, 0);
-      const total = items.reduce((s, i) => s + priceUah(i.priceUsd) * i.qty, 0);
+      const total = items.reduce((s, i) => s + itemPrice(i) * i.qty, 0);
       $('[data-count]').textContent = String(count);
       $('[data-total]').textContent = fmt(total);
     }
@@ -111,7 +111,7 @@ import { SITE, url } from '../lib/site';
       if (!phone) return showErr('Вкажіть коректний номер телефону, наприклад 067 123 45 67.');
       if (isBot(form)) return showErr('Спробуйте ще раз за кілька секунд.');
       const orderId = crypto.randomUUID().split('-')[0];
-      const total = items.reduce((s, i) => s + priceUah(i.priceUsd) * i.qty, 0);
+      const total = items.reduce((s, i) => s + itemPrice(i) * i.qty, 0);
       const notes = String(f.get('notes') || '').trim();
       const btn = form.querySelector<HTMLButtonElement>('button[type=submit]');
       setBusy(btn, true);
@@ -122,7 +122,7 @@ import { SITE, url } from '../lib/site';
           Phone: phone,
           Email: String(f.get('Email') || '').trim() || '-',
           Products: items.map((i) => `${i.name} x${i.qty}`).join(', '),
-          Products_price: items.map((i) => String(priceUah(i.priceUsd) * i.qty)).join(', '),
+          Products_price: items.map((i) => String(itemPrice(i) * i.qty)).join(', '),
           Products_code: items.map((i) => String(i.code)).join(', '),
           message: `${notes ? notes + '\n' : ''}Разом: ${total} грн`,
         });
