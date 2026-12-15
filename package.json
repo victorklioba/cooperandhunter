@@ -7,8 +7,8 @@
   "scripts": {
     "fetch:catalog": "node scripts/fetch-catalog.mjs",
     "dev": "astro dev",
-    "build": "node scripts/fetch-catalog.mjs && astro build && node scripts/postbuild.mjs",
-    "build:offline": "astro build && node scripts/postbuild.mjs",
+    "build": "node scripts/fetch-catalog.mjs && astro build && node scripts/postbuild.mjs && node scripts/og-images.mjs",
+    "build:offline": "astro build && node scripts/postbuild.mjs && node scripts/og-images.mjs",
     "preview": "astro preview",
     "check": "astro check"
   },
