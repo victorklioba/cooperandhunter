@@ -85,6 +85,18 @@ npm-залежності проєкту (ставляться автоматич
 
 Перевірка з будь-якого комп'ютера: `dig +short cooperandhunter.lviv.ua` має повернути IP сервера.
 
+### Якщо домен у Cloudflare
+
+Домен `cooperandhunter.lviv.ua` обслуговує Cloudflare. Записи з помаранчевою хмаркою (Proxied) показують назовні IP Cloudflare, а не сервера, тому `dig` поверне адреси `104.21.x.x` / `172.67.x.x`. Це нормально.
+
+Обов'язково:
+
+1. **SSL/TLS → Overview → Full (strict).** У режимі Flexible Cloudflare ходить на сервер по HTTP, nginx перенаправляє на HTTPS, і браузер показує "забагато переспрямувань" (`ERR_TOO_MANY_REDIRECTS`).
+2. **Перший сертифікат** отримуй із сірою хмаркою (DNS only) на `@` і `www`: так Let's Encrypt напряму бачить сервер. Після `certbot` поверни помаранчеву хмарку. Подальші продовження сертифіката працюють і через проксі.
+3. Після зміни режиму SSL: **Caching → Configuration → Purge Everything**, бо Cloudflare кешує редиректи до 4 годин.
+
+`setup-vps.sh` сам помічає Cloudflare і наприкінці перевіряє, чи немає петлі редиректів.
+
 ## 4. Встановлення
 
 ### Варіант А: одна команда (рекомендовано)
@@ -231,6 +243,8 @@ Workflow `.github/workflows/deploy.yml` і далі публікує копію 
 
 | Симптом | Причина і рішення |
 |---|---|
+| "Забагато переспрямувань" / `ERR_TOO_MANY_REDIRECTS`, `curl -I https://домен/` дає 301 на ту саму адресу | Cloudflare у режимі SSL Flexible. Переключи SSL/TLS → Overview → Full (strict) і зроби Purge Everything (див. розділ 3). Перевіряй у приватній вкладці. |
+| Помилка Cloudflare 526 або 525 | Cloudflare у Full (strict), а на сервері немає дійсного сертифіката. Тимчасово сіра хмарка, `sudo certbot --nginx -d cooperandhunter.lviv.ua -d www.cooperandhunter.lviv.ua --redirect`, потім знову помаранчева. |
 | `Помилка: у /etc/nginx вже є сайт з доменом` | На сервері вже налаштований інший сайт з цим доменом (наприклад, старий). Перевір `grep -rn cooperandhunter.lviv.ua /etc/nginx`, вимкни старий конфіг або запусти з `FORCE=1`. |
 | certbot: `Timeout during connect` / `NXDOMAIN` | DNS ще не оновився або порт 80 закритий у фаєрволі хостера. Перевір `dig +short`, відкрий 80/443 у панелі хостера і повтори команду certbot. |
 | Збірка падає з `JavaScript heap out of memory` або процес вбито | Мало RAM. Перевір `free -h`, додай swap (скрипт робить це сам при RAM < 1,8 ГБ). |
