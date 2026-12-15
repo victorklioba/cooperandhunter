@@ -1,0 +1,35 @@
+# Запуск на VPS: коротко
+
+Повна інструкція з поясненнями: [VPS.md](VPS.md).
+
+## Що потрібно
+
+| | Мінімум | Рекомендовано |
+|---|---|---|
+| ОС | Ubuntu 22.04 / 24.04 або Debian 12 | Ubuntu 24.04 LTS |
+| CPU / RAM | 1 vCPU / 1 ГБ (+ swap, скрипт додасть сам) | 1-2 vCPU / 2 ГБ |
+| Диск | 5 ГБ вільних | 10 ГБ SSD |
+| Доступ | SSH з sudo, відкриті порти 22, 80, 443 | |
+| Домен | A-записи `cooperandhunter.lviv.ua` і `www` на IP сервера | |
+
+Скрипт сам поставить: Node.js 22 (≥ 22.23.4), npm, git, nginx, certbot.
+
+## 4 кроки
+
+1. **DNS.** У реєстратора домену: A-запис `@` і `www` на IP VPS. Запис `api` не чіпати (це бекенд).
+2. **Встановлення** (на VPS, одна команда):
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/victorklioba/cooperandhunter/main/deploy/setup-vps.sh \
+     | sudo DOMAIN=cooperandhunter.lviv.ua EMAIL=твоя@пошта bash
+   ```
+3. **Перевірка:** відкрий https://cooperandhunter.lviv.ua, кошик і форму "Передзвоніть мені".
+4. **Готово.** Сайт сам оновлюється: щодня о 05:00 UTC (ціни, наявність) і протягом 10 хвилин після коміту в `main`.
+
+## Щоденні команди
+
+```bash
+sudo systemctl start cooperandhunter-build                 # перезібрати зараз
+journalctl -u cooperandhunter-build -u cooperandhunter-pull -n 100   # логи
+systemctl list-timers 'cooperandhunter-*'                  # коли наступне оновлення
+sudo -u cooperandhunter /opt/cooperandhunter/src/deploy/rollback.sh   # відкат на попередню версію
+```

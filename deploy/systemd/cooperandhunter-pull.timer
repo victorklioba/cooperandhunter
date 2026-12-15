@@ -1,0 +1,9 @@
+[Unit]
+Description=Перевірка нових комітів у GitHub кожні 10 хвилин
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target

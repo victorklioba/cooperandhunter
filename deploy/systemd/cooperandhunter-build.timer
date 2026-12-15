@@ -1,0 +1,10 @@
+[Unit]
+Description=Щоденне оновлення цін і наявності (05:00 UTC, як у GitHub Actions)
+
+[Timer]
+OnCalendar=*-*-* 05:00:00 UTC
+Persistent=true
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

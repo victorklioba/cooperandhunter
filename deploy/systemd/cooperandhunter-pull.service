@@ -1,0 +1,14 @@
+[Unit]
+Description=Cooper&Hunter Lviv: збірка, якщо в main новий коміт
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=cooperandhunter
+Group=cooperandhunter
+EnvironmentFile=-/etc/cooperandhunter.env
+Environment=HOME=/opt/cooperandhunter
+ExecStart=/opt/cooperandhunter/src/deploy/deploy.sh --if-changed
+Nice=10
+TimeoutStartSec=20min
