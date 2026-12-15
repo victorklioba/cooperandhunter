@@ -9,9 +9,9 @@
 ## Що змінилося порівняно зі старим сайтом
 
 - Кожна сторінка (146 шт.) генерується як готовий HTML: пошуковики бачать весь контент, а не порожній `<div id="root">`.
-- Повний `sitemap-index.xml` (усі категорії, серії, 110 моделей), `robots.txt`, `llms.txt`, canonical, Open Graph з JPG-прев'ю, JSON-LD (Product, BreadcrumbList, HVACBusiness, FAQPage, Article).
+- Повний `sitemap-index.xml` (усі категорії, серії і моделі), `robots.txt`, `llms.txt`, canonical, Open Graph з JPG-прев'ю, JSON-LD (Product, BreadcrumbList, HVACBusiness, FAQPage, Article).
 - Адаптивний дизайн: мобільне меню, нижня панель дій (Каталог, Подзвонити, Кошик), без горизонтального скролу.
-- Ціна і наявність підтягуються з API при збірці та ще раз оновлюються в браузері при відкритті сторінки.
+- Ціни й наявність зі знімка `src/data/catalog.json` (кондиціонери) і `src/data/heat-pumps.json` (теплові насоси); кошик звіряє збережені ціни з `/prices.json`.
 - Кошик з кількістю товарів (localStorage). Замовлення і форма зворотного зв'язку надсилаються листом через SMTP сервісом `mailer/` на VPS ([docs/MAIL.md](docs/MAIL.md)).
 - Прибрано публічну кнопку «Log in as Admin», зайвий JS (18 МБ dev-бандл замість ~10 КБ скриптів).
 - Фото переведено у WebP, PDF-інструкції стиснуто з 327 до 75 МБ.
@@ -60,8 +60,8 @@ site-analysis/            аналіз структури старого сай�
 npm ci
 npm run dev            # локально: http://localhost:4321/cooperandhunter/
 npm run check          # перевірка типів
-npm run build          # свіжий каталог з API + збірка у dist/
-npm run build:offline  # збірка з наявного знімка catalog.json
+npm run build          # збірка у dist/ (каталог зі знімка в репозиторії)
+npm run fetch:catalog  # вручну: знімок зі старого API (зараз вимкнено)
 ```
 
 Для збірки під власний домен: `SITE_URL=https://cooperandhunter.lviv.ua BASE_PATH=/ npm run build`.

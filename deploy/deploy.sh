@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Збирає сайт з GitHub і атомарно публікує нову версію на VPS.
 #
-#   deploy.sh               повна збірка: свіжий каталог з API + публікація
+#   deploy.sh               повна збірка і публікація
 #   deploy.sh --if-changed  збирає, тільки якщо в гілці з'явився новий коміт
 #
 # Налаштування читаються з /etc/cooperandhunter.env (див. cooperandhunter.env.example).
