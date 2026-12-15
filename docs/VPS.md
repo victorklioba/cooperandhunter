@@ -95,6 +95,20 @@ npm-залежності проєкту (ставляться автоматич
 2. **Перший сертифікат** отримуй із сірою хмаркою (DNS only) на `@` і `www`: так Let's Encrypt напряму бачить сервер. Після `certbot` поверни помаранчеву хмарку. Подальші продовження сертифіката працюють і через проксі.
 3. Після зміни режиму SSL: **Caching → Configuration → Purge Everything**, бо Cloudflare кешує редиректи до 4 годин.
 
+**Увага: режим SSL діє на весь домен, разом з `api.cooperandhunter.lviv.ua`.** Якщо бекенд на сервері доступний лише по HTTP (порт 80), після переключення на Full (strict) Cloudflare піде до нього на порт 443, і nginx віддасть інший сайт або 404. Тоді замовлення з кошика падають з помилкою "Не вдалося надіслати замовлення", а живі ціни не оновлюються. Два виходи:
+
+- швидко: Rules → Configuration Rules → Create rule, умова `Hostname equals api.cooperandhunter.lviv.ua`, SSL: **Flexible**, Deploy. Для `api` усе працює як раніше, основний сайт лишається на Full (strict);
+- як слід: видати сертифікат і для `api`, якщо його блок є в nginx на цьому сервері: `sudo certbot --nginx -d api.cooperandhunter.lviv.ua` (без `--redirect`), потім прибрати правило.
+
+Перевірка API після будь-яких змін у Cloudflare:
+
+```bash
+curl -s -X POST https://api.cooperandhunter.lviv.ua/api/v1/getModels \
+  -H 'Content-Type: application/json' -d '{"subcategory":"Vital"}' | head -c 200
+```
+
+Має повернутись JSON з `"success":true`, а не HTML.
+
 `setup-vps.sh` сам помічає Cloudflare і наприкінці перевіряє, чи немає петлі редиректів.
 
 ## 4. Встановлення
@@ -302,6 +316,7 @@ Workflow `.github/workflows/deploy.yml` і далі публікує копію 
 | Симптом | Причина і рішення |
 |---|---|
 | "Забагато переспрямувань" / `ERR_TOO_MANY_REDIRECTS`, `curl -I https://домен/` дає 301 на ту саму адресу | Cloudflare у режимі SSL Flexible. Переключи SSL/TLS → Overview → Full (strict) і зроби Purge Everything (див. розділ 3). Перевіряй у приватній вкладці. |
+| Сайт працює, але кошик пише "Не вдалося надіслати замовлення", `https://api.cooperandhunter.lviv.ua/` показує інший сайт або 404 | Режим SSL Full (strict) зачепив `api`, у якого на сервері немає HTTPS. Див. "Увага" в розділі 3: Configuration Rule з SSL Flexible для `api` або сертифікат для `api`. |
 | Помилка Cloudflare 526 або 525 | Cloudflare у Full (strict), а на сервері немає дійсного сертифіката. Тимчасово сіра хмарка, `sudo certbot --nginx -d cooperandhunter.lviv.ua -d www.cooperandhunter.lviv.ua --redirect`, потім знову помаранчева. |
 | `Помилка: у /etc/nginx вже є сайт з доменом` | На сервері вже налаштований інший сайт з цим доменом (наприклад, старий). Перевір `grep -rn cooperandhunter.lviv.ua /etc/nginx`, вимкни старий конфіг або запусти з `FORCE=1`. |
 | certbot: `Timeout during connect` / `NXDOMAIN` | DNS ще не оновився або порт 80 закритий у фаєрволі хостера. Перевір `dig +short`, відкрий 80/443 у панелі хостера і повтори команду certbot. |

@@ -107,9 +107,16 @@ step "nginx"
 sed -e 's/api\.cooperandhunter\.lviv\.ua/@CH_API_HOST@/g' -e "s/cooperandhunter\.lviv\.ua/$DOMAIN/g" -e 's/@CH_API_HOST@/api.cooperandhunter.lviv.ua/g' \
   "$SRC/nginx/cooperandhunter.conf" > /etc/nginx/sites-available/cooperandhunter.conf
 ln -sfn /etc/nginx/sites-available/cooperandhunter.conf /etc/nginx/sites-enabled/cooperandhunter.conf
-# Стандартна сторінка "Welcome to nginx" не потрібна
-if [[ -L /etc/nginx/sites-enabled/default ]] && [[ "$(readlink -f /etc/nginx/sites-enabled/default)" == /etc/nginx/sites-available/default ]]; then
-  rm /etc/nginx/sites-enabled/default
+# Стандартна сторінка "Welcome to nginx" не потрібна. Але часто в default дописують інші
+# сайти або проксі на бекенд, тому вимикаємо його, лише якщо він справді стандартний.
+default_site=/etc/nginx/sites-enabled/default
+if [[ -L "$default_site" ]] && [[ "$(readlink -f "$default_site")" == /etc/nginx/sites-available/default ]]; then
+  if grep -qE '^[[:space:]]*(proxy_pass|fastcgi_pass|uwsgi_pass)' "$default_site" \
+     || grep -E '^[[:space:]]*server_name' "$default_site" | grep -qvE 'server_name[[:space:]]+_[[:space:]]*;'; then
+    echo "sites-enabled/default змінено вручну (інший сайт або проксі), лишаю його ввімкненим."
+  else
+    rm "$default_site"
+  fi
 fi
 # Конфіг щойно перезаписано, тому HTTPS від certbot з нього зник. Якщо сертифікат уже є,
 # повертаємо його в конфіг (без EMAIL і без перевипуску), інакше сайт втратить HTTPS.
@@ -163,6 +170,8 @@ if [[ "$https_check" == "301 https://$DOMAIN/" ]]; then
   if behind_cloudflare; then
     echo "Причина: Cloudflare у режимі SSL 'Flexible' ходить на сервер по HTTP, а nginx перенаправляє на HTTPS."
     echo "Виправлення: Cloudflare → SSL/TLS → Overview → Full (strict), потім Caching → Configuration → Purge Everything."
+    echo "Увага: цей режим діє на весь домен. Піддомени без HTTPS на сервері (наприклад api) після цього"
+    echo "перестануть працювати: дай їм сертифікат (certbot --nginx -d api.$DOMAIN) або Configuration Rule з SSL Flexible."
   fi
 else
   echo "https://$DOMAIN/ відповідає: ${https_check:-немає відповіді}"

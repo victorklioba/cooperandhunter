@@ -17,7 +17,7 @@
 ## 4 кроки
 
 1. **DNS.** У реєстратора домену: A-запис `@` і `www` на IP VPS. Запис `api` не чіпати (це бекенд).
-   **Cloudflare:** SSL/TLS → Overview → **Full (strict)**, інакше буде "забагато переспрямувань". Перший сертифікат отримуй із сірою хмаркою (DNS only), потім вмикай помаранчеву. Деталі в [VPS.md](VPS.md#якщо-домен-у-cloudflare).
+   **Cloudflare:** SSL/TLS → Overview → **Full (strict)**, інакше буде "забагато переспрямувань". Перший сертифікат отримуй із сірою хмаркою (DNS only), потім вмикай помаранчеву. Режим діє і на `api`: якщо після переключення кошик не надсилає замовлення, додай Configuration Rule `Hostname equals api.cooperandhunter.lviv.ua` → SSL Flexible. Деталі в [VPS.md](VPS.md#якщо-домен-у-cloudflare).
 2. **Встановлення** (на VPS, одна команда):
    ```bash
    curl -fsSL https://raw.githubusercontent.com/victorklioba/cooperandhunter/main/deploy/setup-vps.sh \
