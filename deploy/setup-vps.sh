@@ -25,6 +25,10 @@ WEB_ROOT=/var/www/cooperandhunter
 ENV_FILE=/etc/cooperandhunter.env
 NODE_MIN=22.23.4
 
+# Домен проксується через Cloudflare? (відповідь з заголовком server: cloudflare)
+behind_cloudflare() {
+  curl -sI --max-time 10 "http://$DOMAIN/" 2>/dev/null | grep -qi '^server: *cloudflare'
+}
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31mПомилка: %s\033[0m\n' "$*" >&2; exit 1; }
 
@@ -135,7 +139,12 @@ if [[ -d "/etc/letsencrypt/live/$DOMAIN" ]]; then
 else
   server_ips=" $(hostname -I 2>/dev/null || true) "
   dns_ip=$(getent ahostsv4 "$DOMAIN" | awk 'NR==1 {print $1}' || true)
-  if [[ -z "$EMAIL" ]]; then
+  if behind_cloudflare; then
+    echo "Домен іде через проксі Cloudflare (помаранчева хмарка), тому перевірити DNS звідси не вийде."
+    echo "1. У Cloudflare → DNS тимчасово переключи записи @ і www на 'DNS only' (сіра хмарка)."
+    echo "2. Запусти: sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN --redirect -m ${EMAIL:-you@example.com} --agree-tos -n"
+    echo "3. Поверни помаранчеву хмарку і в SSL/TLS → Overview обери Full (strict)."
+  elif [[ -z "$EMAIL" ]]; then
     echo "EMAIL не задано. Коли DNS буде готовий, запусти:"
     echo "  sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN --redirect -m you@example.com --agree-tos -n"
   elif [[ -z "$dns_ip" || "$server_ips" != *" $dns_ip "* ]]; then
@@ -145,6 +154,18 @@ else
   else
     certbot --nginx -d "$DOMAIN" -d "www.$DOMAIN" --redirect -m "$EMAIL" --agree-tos -n
   fi
+fi
+
+step "Перевірка HTTPS"
+https_check=$(curl -s -o /dev/null --max-time 15 -w '%{http_code} %{redirect_url}' "https://$DOMAIN/" || true)
+if [[ "$https_check" == "301 https://$DOMAIN/" ]]; then
+  printf '\033[1;31m%s\033[0m\n' "https://$DOMAIN перенаправляє сам на себе (петля, 'забагато переспрямувань')."
+  if behind_cloudflare; then
+    echo "Причина: Cloudflare у режимі SSL 'Flexible' ходить на сервер по HTTP, а nginx перенаправляє на HTTPS."
+    echo "Виправлення: Cloudflare → SSL/TLS → Overview → Full (strict), потім Caching → Configuration → Purge Everything."
+  fi
+else
+  echo "https://$DOMAIN/ відповідає: ${https_check:-немає відповіді}"
 fi
 
 step "Готово"
