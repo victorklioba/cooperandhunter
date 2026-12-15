@@ -37,12 +37,14 @@
 ```
 src/data/categories.mjs   категорії і серії, мапінг на назви в API
 src/data/catalog.json     знімок каталогу (оновлюється при кожній збірці)
+src/data/heat-pumps.json  теплові насоси: моделі й ціни (грн) з cooperhunter-centre.com.ua, не з бекенду
 src/data/config.mjs       курс USD→UAH (спільний для сайту і скриптів)
 src/data/faq.mjs          питання і відповіді (FAQ на головній + FAQPage)
 src/lib/                  SITE-константи (телефони, адреса), робота з каталогом
 src/pages/                сторінки: головна, каталог, товар, монтаж, сервіс, контакти, статті, кошик
 src/scripts/              клієнтський JS: кошик, live-ціни, пошук, форми, меню
 scripts/fetch-catalog.mjs завантаження каталогу з API
+scripts/import-heat-pumps.mjs  оновлення теплових насосів: npm run import:heat-pumps
 scripts/postbuild.mjs     redirect-сторінки, robots.txt, manifest, llms.txt
 scripts/og-images.mjs     JPG-прев'ю для соцмереж
 public/img, public/docs   фото товарів і PDF-інструкції
