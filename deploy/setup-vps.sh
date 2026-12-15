@@ -151,7 +151,7 @@ sleep 2
 if grep -qE '^SMTP_PASS=.+' "$MAIL_ENV"; then
   bash "$SRC/mail-check.sh" || echo "Перевір налаштування в $MAIL_ENV і запусти: sudo $SRC/mail-check.sh"
 else
-  echo "Пароль SMTP ще не вписано. Поки його немає, форми шлють заявки на старий бекенд."
+  echo "Пароль SMTP ще не вписано. Поки його немає, заявки з сайту НЕ надсилаються:"
   echo "  sudo nano $MAIL_ENV        (рядок SMTP_PASS='...')"
   echo "  sudo systemctl restart cooperandhunter-mailer"
   echo "  sudo $SRC/mail-check.sh --test-mail"

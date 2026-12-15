@@ -1,13 +1,13 @@
 # Пошта для заявок (SMTP)
 
-Замовлення з кошика і запити "Передзвоніть мені" надсилає листом невеликий сервіс `mailer/` на тому ж VPS, що й сайт. Старий бекенд для листів більше не потрібен (каталог і ціни, як і раніше, беруться з `api.cooperandhunter.lviv.ua`).
+Замовлення з кошика і запити "Передзвоніть мені" надсилає листом невеликий сервіс `mailer/` на тому ж VPS, що й сайт. Старий бекенд (`api.cooperandhunter.lviv.ua`) для листів більше не використовується.
 
 ```
 Браузер ──POST /api/mail/order, /api/mail/backcall──> nginx ──> mailer (127.0.0.1:8787) ──SMTP──> Zoho ──> manager@
 ```
 
 - Пароль SMTP лежить лише у файлі `/etc/cooperandhunter-mail.env` на сервері (права 600, власник root). У репозиторії його немає і бути не повинно: репозиторій публічний.
-- Якщо сервіс ще не налаштований, вимкнений або SMTP не відповідає, браузер сам відправляє заявку на старий бекенд, як раніше.
+- Старого бекенду для листів більше немає. Якщо сервіс не налаштований або SMTP не відповідає, покупець бачить прохання зателефонувати, а в журналі сервісу видно причину.
 - Код сервісу оновлюється разом із сайтом (таймер раз на 10 хвилин), після оновлення systemd перезапускає його сам.
 
 ## Захист від спаму
@@ -54,13 +54,9 @@ curl -s http://127.0.0.1:8787/api/mail/health            # {"ok":true,"configure
 
 Відповіді сервісу: `200` надіслано, `400` помилка в полях або спам, `403` чужий сайт, `429` забагато заявок, `502` SMTP не прийняв лист (дивись журнал), `503` не задано SMTP_HOST, MAIL_FROM чи MAIL_TO.
 
-## GitHub Pages
+## GitHub Pages і тернопільський сайт
 
-На GitHub Pages сервера немає. Щоб копія сайту там теж слала листи через VPS, задай у репозиторії змінну `MAIL_ENDPOINT=https://cooperandhunter.lviv.ua/api/mail` (Settings → Secrets and variables → Actions → Variables) і перезапусти деплой. Адреса `https://victorklioba.github.io` уже дозволена в `ALLOWED_ORIGINS`. Без змінної форми на Pages шлють заявки на старий бекенд.
-
-## Вимкнути
-
-У `/etc/cooperandhunter.env` додай рядок `MAIL_ENDPOINT=` (порожньо) і перезбери сайт (`sudo systemctl start cooperandhunter-build`): форми повернуться на старий бекенд.
+На GitHub Pages сервера немає, тому збірки там шлють заявки на сервіс львівського VPS: `https://cooperandhunter.lviv.ua/api/mail` (інша адреса задається змінною `MAIL_ENDPOINT` у Settings → Secrets and variables → Actions → Variables). Ці сайти вже дозволені в `ALLOWED_ORIGINS`: `victorklioba.github.io` і `cooperandhunter.ternopil.ua` (з www). Тернопільські листи мають позначку `[Сайт: Тернопіль]` у тексті.
 
 ## Файли
 
@@ -72,4 +68,4 @@ curl -s http://127.0.0.1:8787/api/mail/health            # {"ok":true,"configure
 | `deploy/mail.env.example` | шаблон `/etc/cooperandhunter-mail.env` |
 | `deploy/mail-check.sh` | перевірка SMTP і пробний лист |
 | `deploy/systemd/cooperandhunter-mailer*.{service,path}` | сервіс і автоперезапуск після оновлення |
-| `src/scripts/forms.ts` | відправка з браузера і запасний варіант через старий бекенд |
+| `src/scripts/forms.ts` | відправка з браузера |

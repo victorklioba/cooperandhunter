@@ -27,10 +27,8 @@ main() {
   # Останній вдалий знімок каталогу: запасний варіант, якщо API впаде під час збірки
   export CATALOG_FALLBACK="$app_dir/catalog.last.json"
   export CH_API="${CH_API:-https://api.cooperandhunter.lviv.ua/api/v1}"
-  # Форми шлють заявки на власний поштовий сервіс (mailer/, nginx /api/mail/).
-  # Поки він не встановлений чи не налаштований, браузер сам перейде на старий бекенд.
-  # MAIL_ENDPOINT= (порожньо) у конфігу вимикає сервіс для форм.
-  export MAIL_ENDPOINT="${MAIL_ENDPOINT-/api/mail}"
+  # Форми шлють заявки на поштовий сервіс на цьому ж сервері (mailer/, nginx /api/mail/)
+  export MAIL_ENDPOINT="${MAIL_ENDPOINT:-/api/mail}"
 
   mkdir -p "$web_root/releases"
 

@@ -121,7 +121,8 @@ import { SITE, url } from '../lib/site';
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       err.classList.add('hidden');
-      await fresh;
+      // Звірка цін не повинна затримувати замовлення, якщо бекенд каталогу недоступний
+      await Promise.race([fresh, new Promise((r) => setTimeout(r, 3000))]);
       const items: CartItem[] = getCart();
       if (!items.length) return;
       const f = new FormData(form);
@@ -131,7 +132,6 @@ import { SITE, url } from '../lib/site';
       if (!phone) return showErr('Вкажіть коректний номер телефону, наприклад 067 123 45 67.');
       if (isBot(form)) return showErr('Спробуйте ще раз за кілька секунд.');
       const orderId = crypto.randomUUID().split('-')[0];
-      const total = items.reduce((s, i) => s + itemPrice(i) * i.qty, 0);
       const notes = String(f.get('notes') || '').trim();
       const btn = form.querySelector<HTMLButtonElement>('button[type=submit]');
       setBusy(btn, true);
@@ -140,16 +140,7 @@ import { SITE, url } from '../lib/site';
         await send(form, 'order', {
           orderId, name, phone, email, message: notes,
           items: items.map((i) => ({ name: i.name, code: i.code > 0 ? String(i.code) : '', qty: i.qty, price: itemPrice(i) })),
-        }, ['sendOrderSuccessMail', {
-          OrderId: orderId,
-          Name: name,
-          Phone: phone,
-          Email: email || '-',
-          Products: items.map((i) => `${i.name} x${i.qty}`).join(', '),
-          Products_price: items.map((i) => String(itemPrice(i) * i.qty)).join(', '),
-          Products_code: items.map((i) => String(i.code)).join(', '),
-          message: `${notes ? notes + '\n' : ''}Разом: ${total} грн`,
-        }]);
+        });
         saveCart([]);
         $('[data-order-id]').textContent = `№${orderId}`;
         $('[data-done]').classList.remove('hidden');
