@@ -2,6 +2,7 @@
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { categories, slugify } from '../src/data/categories.mjs';
+import { RATE } from '../src/data/config.mjs';
 
 const site = (process.env.SITE_URL || 'https://victorklioba.github.io').replace(/\/$/, '');
 const base = (process.env.BASE_PATH || '/cooperandhunter').replace(/\/$/, '');
@@ -58,7 +59,7 @@ await writeFile(join(dist, 'manifest.webmanifest'), JSON.stringify({
 // llms.txt: короткий опис магазину для AI-асистентів (llmstxt.org)
 const { faq } = await import('../src/data/faq.mjs');
 const abs = (p) => `${site}${base}${p}`;
-const uah = (usd) => Math.round(usd * 46).toLocaleString('uk-UA').replace(/ /g, ' ');
+const uah = (usd) => Math.round(usd * RATE).toLocaleString('uk-UA').replace(/ /g, ' ');
 const lines = [
   '# Cooper&Hunter Львів (Еко-СТ)',
   '',

@@ -31,7 +31,7 @@ export function initSearch() {
         ? items.map((it) => `<a href="${window.CH.base}/product/${it.s}/" class="flex items-center gap-3 px-3 py-2.5 hover:bg-paper-2">
             <img src="${window.CH.base}${it.i}" alt="" class="h-12 w-12 shrink-0 rounded-md bg-white object-contain" loading="lazy" />
             <span class="min-w-0 flex-1"><span class="block truncate text-[14px] font-medium text-ink">${esc(it.n)}</span><span class="block text-[12px] text-mute">${esc(it.t)}</span></span>
-            <span class="text-[14px] font-semibold whitespace-nowrap">${fmt(it.p)}</span></a>`).join('')
+            <span class="text-[14px] font-semibold whitespace-nowrap">${it.p > 0 ? fmt(it.p) : 'Ціну уточнюйте'}</span></a>`).join('')
         : `<p class="px-4 py-4 text-sm text-mute">Нічого не знайдено. Спробуйте код моделі, наприклад «S09» або «Arctic».</p>`;
       box.hidden = false;
     };

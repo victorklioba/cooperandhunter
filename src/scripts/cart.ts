@@ -1,6 +1,6 @@
 import { toast } from './menu';
 
-export interface CartItem { code: number; name: string; priceUsd: number; image: string; url: string; qty: number; uah?: number }
+export interface CartItem { code: number; name: string; priceUsd: number; image: string; url: string; qty: number; uah?: number; parent?: number }
 const KEY = 'ch-cart-v2';
 
 declare global { interface Window { CH: { base: string; api: string; rate: number } } }
@@ -13,16 +13,18 @@ export const fmt = (n: number) => new Intl.NumberFormat('uk-UA').format(n) + ' �
 export function getCart(): CartItem[] {
   try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
 }
+/** Монтаж прив'язаний до свого товару: зникає разом з ним і не перевищує його кількість. */
+function normalize(items: CartItem[]): CartItem[] {
+  return items.flatMap((i) => {
+    if (i.parent == null) return [i];
+    const owner = items.find((x) => x.parent == null && x.code === i.parent);
+    return owner ? [{ ...i, qty: Math.min(i.qty, owner.qty) }] : [];
+  });
+}
 export function saveCart(items: CartItem[]) {
-  localStorage.setItem(KEY, JSON.stringify(items));
+  localStorage.setItem(KEY, JSON.stringify(normalize(items)));
   updateBadges();
   document.dispatchEvent(new CustomEvent('cart:change'));
-}
-export function addToCart(item: Omit<CartItem, 'qty'>, qty = 1) {
-  const items = getCart();
-  const found = items.find((i) => i.code === item.code);
-  if (found) { found.qty += qty; found.priceUsd = item.priceUsd; } else items.push({ ...item, qty });
-  saveCart(items);
 }
 export function updateBadges() {
   const count = getCart().reduce((s, i) => s + i.qty, 0);
@@ -40,10 +42,16 @@ export function initCart() {
     if (!btn) return;
     e.preventDefault();
     const d = btn.dataset;
-    addToCart({ code: Number(d.code), name: d.name!, priceUsd: Number(d.price), image: d.image!, url: d.url! });
+    const items = getCart();
+    const add = (item: Omit<CartItem, 'qty'>) => {
+      const found = items.find((i) => i.code === item.code && i.parent === item.parent);
+      if (found) { found.qty += 1; found.priceUsd = item.priceUsd; } else items.push({ ...item, qty: 1 });
+    };
+    add({ code: Number(d.code), name: d.name!, priceUsd: Number(d.price), image: d.image!, url: d.url! });
     if (d.withInstall) {
-      addToCart({ code: 0, name: 'Стандартний монтаж кондиціонера (09, 12)', priceUsd: 0, uah: Number(d.withInstall), image: '/img/site/install.webp', url: '/installation/' });
+      add({ code: 0, parent: Number(d.code), name: `Стандартний монтаж: ${d.name}`, priceUsd: 0, uah: Number(d.withInstall), image: '/img/site/install.webp', url: '/installation/' });
     }
+    saveCart(items);
     toast(d.withInstall ? `Додано в кошик разом з монтажем: ${d.name}` : `Додано в кошик: ${d.name}`);
     const label = btn.querySelector('[data-label]');
     if (label) {

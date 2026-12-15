@@ -1,9 +1,9 @@
 ---
 import ProductCard from './ProductCard.astro';
-import type { Product } from '../lib/catalog';
+import { productOrder, type Product } from '../lib/catalog';
 interface Props { items: Product[]; showSeries?: boolean }
 const { items, showSeries = true } = Astro.props;
-const sorted = [...items].sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price);
+const sorted = [...items].sort(productOrder);
 const series = showSeries ? [...new Set(items.map((p) => p.seriesTitle).filter(Boolean))] as string[] : [];
 const areas = [...new Set(items.map((p) => p.area).filter((a): a is number => !!a))].sort((a, b) => a - b);
 const heats = [...new Set(items.map((p) => p.heatMin).filter((a): a is number => a != null))].sort((a, b) => a - b);
@@ -86,6 +86,8 @@ const hasWifi = items.some((p) => /wi-?fi/i.test(p.name));
     area = nearest;
   }
   const n = (el: HTMLElement, k: string) => Number(el.dataset[k]);
+  // Товари без ціни (0) при сортуванні за ціною йдуть у кінець
+  const price = (el: HTMLElement, empty: number) => n(el, 'price') || empty;
 
   function update() {
     if (!grid) return;
@@ -97,8 +99,8 @@ const hasWifi = items.some((p) => /wi-?fi/i.test(p.name));
     areaBtns.forEach((b) => { const on = Number(b.dataset.areaBtn) === area; b.classList.toggle('chip-active', on); b.setAttribute('aria-pressed', String(on)); });
     const cmp: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
       default: (a, b) => n(a, 'idx') - n(b, 'idx'),
-      'price-asc': (a, b) => n(a, 'price') - n(b, 'price'),
-      'price-desc': (a, b) => n(b, 'price') - n(a, 'price'),
+      'price-asc': (a, b) => price(a, Infinity) - price(b, Infinity) || 0,
+      'price-desc': (a, b) => price(b, -1) - price(a, -1),
       area: (a, b) => (n(a, 'area') || 999) - (n(b, 'area') || 999) || n(a, 'price') - n(b, 'price'),
     };
     items.sort(cmp[sort?.value || 'default']).forEach((el) => grid.appendChild(el));

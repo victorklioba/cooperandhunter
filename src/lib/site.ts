@@ -1,3 +1,5 @@
+import { RATE } from '../data/config.mjs';
+
 export const SITE = {
   name: 'Cooper&Hunter Львів',
   brand: 'Cooper&Hunter',
@@ -21,10 +23,8 @@ export const SITE = {
   facebook: 'https://www.facebook.com/ecost.lv',
   globalNews: 'https://cooperandhunter.com/en/news/',
   api: 'https://api.cooperandhunter.lviv.ua/api/v1',
-  // Ціни в API зберігаються в USD, як і на попередньому сайті.
-  rate: 46,
+  rate: RATE,
   gaId: 'G-PV1BBVV1MN',
-  gtmId: 'GTM-NH9G9Q5K',
 };
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -42,4 +42,20 @@ export function priceUah(usd: number): number {
 
 export function formatUah(n: number): string {
   return new Intl.NumberFormat('uk-UA').format(n) + ' грн';
+}
+
+/** JSON для <script type="application/ld+json">: "<" екранується, щоб дані з API не могли закрити тег. */
+export function jsonLdSafe(o: unknown): string {
+  return JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+}
+
+/** Ціна для показу: товари без ціни в API (0) показуються як «Ціну уточнюйте». */
+export const NO_PRICE = 'Ціну уточнюйте';
+export function priceLabel(n: number): string {
+  return n > 0 ? formatUah(n) : NO_PRICE;
+}
+
+/** Аксесуари (модулі, комплекти) показуються після основних товарів. */
+export function isAccessory(name: string): boolean {
+  return /модуль|kit\b/i.test(name);
 }
