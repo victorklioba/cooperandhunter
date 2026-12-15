@@ -2,6 +2,8 @@
 // щоб статичний сайт показував актуальні дані між перезбірками.
 import { fmt, priceUah } from './cart';
 
+const NO_PRICE = 'Ціну уточнюйте';
+
 interface ApiModel { ItemCode: number; Price: number; Available_in_stock: number }
 
 async function post(endpoint: string, body: object): Promise<any> {
@@ -18,12 +20,15 @@ function apply(models: ApiModel[]) {
     const m = map.get(Number(el.dataset.liveCode));
     if (!m) return;
     const inStock = Number(m.Available_in_stock) > 0;
-    el.querySelectorAll<HTMLElement>('[data-live-price]').forEach((p) => (p.textContent = fmt(priceUah(Number(m.Price)))));
+    el.querySelectorAll<HTMLElement>('[data-live-price]').forEach((p) => (p.textContent = Number(m.Price) > 0 ? fmt(priceUah(Number(m.Price))) : NO_PRICE));
     el.querySelectorAll<HTMLElement>('[data-live-stock]').forEach((s) => {
       s.textContent = inStock ? 'В наявності' : 'Під замовлення';
       s.dataset.state = inStock ? 'in' : 'out';
     });
-    el.querySelectorAll<HTMLElement>('[data-add-to-cart]').forEach((b) => (b.dataset.price = String(m.Price)));
+    el.querySelectorAll<HTMLElement>('[data-add-to-cart]').forEach((b) => {
+      if (Number(m.Price) > 0) b.dataset.price = String(m.Price);
+      else b.hidden = true;
+    });
   });
 }
 

@@ -5,7 +5,7 @@ import ProductCard from '../components/ProductCard.astro';
 import Faq from '../components/Faq.astro';
 import { faqLd } from '../data/faq.mjs';
 import { categories, products, byPrice } from '../lib/catalog';
-import { SITE, url, formatUah } from '../lib/site';
+import { SITE, url, formatUah, isAccessory } from '../lib/site';
 
 const wall = categories.find((c) => c.slug === 'nastinni-kondytsionery')!;
 const popular = ['vital', 'veritas', 'arctic', 'daytona', 'supreme-continental', 'supreme', 'vip', 'majesty']
@@ -13,7 +13,7 @@ const popular = ['vital', 'veritas', 'arctic', 'daytona', 'supreme-continental',
   .filter(Boolean)
   .slice(0, 8);
 const inStock = products.filter((p) => p.inStock).length;
-const minPrice = (list: typeof products) => Math.min(...list.filter((p) => p.price > 0 && !/модуль/i.test(p.name)).map((p) => p.price));
+const minPrice = (list: typeof products) => Math.min(...list.filter((p) => p.price > 0 && !isAccessory(p.name)).map((p) => p.price));
 const heatGroups = [-30, -25, -15].map((t) => ({
   t,
   series: wall.series.filter((s) => {

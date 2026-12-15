@@ -3,8 +3,8 @@ import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ContactCta from '../../components/ContactCta.astro';
 import { categories } from '../../lib/catalog';
-import { url, formatUah } from '../../lib/site';
-const minPrice = (c: (typeof categories)[number]) => Math.min(...c.products.map((p) => p.price).filter((n) => n > 0));
+import { url, formatUah, isAccessory } from '../../lib/site';
+const minPrice = (c: (typeof categories)[number]) => Math.min(...c.products.filter((p) => !isAccessory(p.name)).map((p) => p.price).filter((n) => n > 0));
 ---
 <Base title="Каталог кондиціонерів Cooper&Hunter у Львові" description="Каталог кліматичної техніки Cooper&Hunter: настінні кондиціонери, мульти-спліт системи, теплові насоси, канальні, касетні, підлогово-стельові кондиціонери та осушувачі повітря.">
   <div class="container-x">

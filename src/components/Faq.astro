@@ -1,11 +1,12 @@
 ---
 import { faq } from '../data/faq.mjs';
+interface Props { title?: string; items?: { q: string; a: string }[] }
 const { title = 'Часті питання', items = faq } = Astro.props;
 ---
 <section class="container-x pt-12">
   <h2 class="text-2xl font-bold sm:text-3xl">{title}</h2>
   <div class="mt-5 divide-y divide-line rounded-[14px] border border-line bg-white">
-    {items.map((f, i) => (
+    {items.map((f: { q: string; a: string }, i: number) => (
       <details class="group px-5 py-1" open={i === 0}>
         <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[16px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
           {f.q}

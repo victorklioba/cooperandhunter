@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
-import { SITE, url } from '../lib/site';
+import { SITE, url, jsonLdSafe } from '../lib/site';
 import { categories } from '../lib/catalog';
 
 interface Props {
@@ -18,7 +18,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
 // Прев'ю для соцмереж: JPG 1200x630 генерує scripts/og-images.mjs з цього ж зображення
 const ogKey = image.replace(/^\/img\//, '').replace(/\.\w+$/, '').replace(/\//g, '__');
 const ogImage = new URL(url(`/og/${ogKey}.jpg`), Astro.site).href;
-const path = Astro.url.pathname;
 
 const nav = [
   { href: '/catalog/', label: 'Каталог' },
@@ -28,7 +27,6 @@ const nav = [
   { href: '/articles/', label: 'Статті' },
   { href: '/contacts/', label: 'Контакти' },
 ];
-const isActive = (href: string) => path.startsWith(url(href));
 const org = {
   '@context': 'https://schema.org',
   '@type': 'HVACBusiness',
@@ -70,7 +68,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="sitemap" href={url('/sitemap-index.xml')} />
-    {ld.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
+    {ld.map((o) => <script type="application/ld+json" set:html={jsonLdSafe(o)} />)}
     <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${SITE.gaId}`}></script>
     <script is:inline define:vars={{ gaId: SITE.gaId }}>
       window.dataLayer = window.dataLayer || [];

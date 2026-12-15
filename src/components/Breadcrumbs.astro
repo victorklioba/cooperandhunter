@@ -1,5 +1,5 @@
 ---
-import { url } from '../lib/site';
+import { url, jsonLdSafe } from '../lib/site';
 interface Props { items: { label: string; href?: string }[] }
 const { items } = Astro.props;
 const all = [{ label: 'Головна', href: '/' }, ...items];
@@ -18,4 +18,4 @@ const ld = {
     ))}
   </ol>
 </nav>
-<script type="application/ld+json" set:html={JSON.stringify(ld)} />
+<script type="application/ld+json" set:html={jsonLdSafe(ld)} />

@@ -1,7 +1,7 @@
 import raw from '../data/catalog.json';
 import { categories as CATS, slugify } from '../data/categories.mjs';
 export { slugify };
-import { priceUah } from './site';
+import { priceUah, isAccessory } from './site';
 
 export interface Spec { label: string; value: string }
 export interface Product {
@@ -124,5 +124,13 @@ export const products = all;
 export const fetchedAt: string = (raw as any).fetchedAt;
 
 export function byPrice(a: Product, b: Product) {
-  return Number(b.inStock) - Number(a.inStock) || a.price - b.price;
+  return productOrder(a, b);
+}
+
+/** Порядок за замовчуванням: основні товари перед аксесуарами, з ціною перед «уточнюйте», в наявності першими, далі дешевші. */
+export function productOrder(a: Product, b: Product) {
+  return Number(isAccessory(a.name)) - Number(isAccessory(b.name))
+    || Number(a.price <= 0) - Number(b.price <= 0)
+    || Number(b.inStock) - Number(a.inStock)
+    || a.price - b.price;
 }
