@@ -1,84 +1,78 @@
 @import "tailwindcss";
 @import "@fontsource-variable/onest";
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
 
 /*
-  Візуальна мова: «шоурум + технічний паспорт».
-  Теплий папір, чорнильний текст, тонкі лінії замість тіней.
-  Синій і червоний з логотипу C&H працюють як холод і тепло.
+  v3: світлий магазин у кольорах бренду C&H.
+  Синій: основний (навігація, посилання, кнопки дій).
+  Червоний: покупка і дзвінок.
+  Білий фон, світло-сірі поверхні, м'які тіні тільки при наведенні.
 */
 @theme {
-  --color-paper: #f3f1ec;
-  --color-paper-2: #e9e6df;
-  --color-line: #d8d3c9;
-  --color-ink: #14171a;
-  --color-ink-2: #2b3036;
-  --color-mute: #6b7077;
-  --color-cold: #1f4ea3;
-  --color-cold-2: #163b7d;
-  --color-heat: #df2a1f;
-  --color-heat-2: #b9201a;
-  --color-ok: #2f7d4f;
-  --color-warn: #a86413;
+  --color-paper: #ffffff;
+  --color-paper-2: #f4f6fa;
+  --color-line: #e3e7ee;
+  --color-ink: #161b26;
+  --color-ink-2: #3d4554;
+  --color-mute: #6b7384;
+  --color-cold: #1d4fa0;
+  --color-cold-2: #163e7f;
+  --color-cold-50: #eaf0fa;
+  --color-heat: #e3262d;
+  --color-heat-2: #c51d24;
+  --color-ok: #16803c;
+  --color-warn: #b45309;
 
-  /* сумісність зі старими назвами */
-  --color-brand-50: #e8eef9;
-  --color-brand-100: #cdd9f0;
-  --color-brand-500: #2a5cb5;
-  --color-brand-600: #1f4ea3;
-  --color-brand-700: #163b7d;
-  --color-brand-900: #14171a;
-  --color-accent-500: #df2a1f;
-  --color-accent-600: #b9201a;
+  --color-brand-50: #eaf0fa;
+  --color-brand-100: #cddbf2;
+  --color-brand-500: #2a62c4;
+  --color-brand-600: #1d4fa0;
+  --color-brand-700: #163e7f;
+  --color-brand-900: #0f2a57;
+  --color-accent-500: #e3262d;
+  --color-accent-600: #c51d24;
 
   --font-sans: "Onest Variable", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-
-  --radius-xl: 4px;
-  --radius-2xl: 6px;
-  --radius-3xl: 8px;
 }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-  body { @apply bg-paper font-sans text-ink antialiased; font-feature-settings: "ss01"; }
-  h1, h2, h3 { @apply tracking-[-0.02em] text-ink; text-wrap: balance; }
+  body { @apply bg-paper font-sans text-ink antialiased; }
+  h1, h2, h3 { @apply tracking-[-0.015em] text-ink; text-wrap: balance; }
   p { text-wrap: pretty; }
   ::selection { @apply bg-cold text-white; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-cold; }
   img { max-width: 100%; height: auto; }
 }
 
-@utility container-x { @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-10; }
-@utility mono { @apply font-mono tracking-normal; }
-@utility eyebrow { @apply font-mono text-[11px] font-medium tracking-[0.12em] text-mute uppercase; }
-@utility btn { @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-[3px] px-5 text-[15px] font-semibold transition-colors duration-150 disabled:opacity-60; }
-@utility btn-primary { @apply btn bg-ink text-white hover:bg-cold; }
+@utility container-x { @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8; }
+/* «mono» лишився як назва класу: тепер це табличні цифри основного шрифту */
+@utility mono { font-variant-numeric: tabular-nums; }
+@utility eyebrow { @apply text-[13px] font-semibold text-cold; }
+@utility btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-semibold transition-colors duration-150 disabled:opacity-60; }
+@utility btn-primary { @apply btn bg-cold text-white hover:bg-cold-2; }
 @utility btn-accent { @apply btn bg-heat text-white hover:bg-heat-2; }
-@utility btn-ghost { @apply btn border border-ink/80 bg-transparent text-ink hover:bg-ink hover:text-white; }
-@utility card { @apply rounded-[4px] border border-line bg-white; }
-@utility input { @apply min-h-12 w-full rounded-[3px] border border-line bg-white px-4 py-3 text-base text-ink placeholder:text-mute/70 focus:border-ink focus:outline-none; }
-@utility label { @apply mb-1.5 block font-mono text-[11px] font-medium tracking-[0.1em] text-mute uppercase; }
-@utility chip { @apply inline-flex min-h-10 items-center whitespace-nowrap rounded-[3px] border border-line bg-white px-3.5 text-sm text-ink-2 transition-colors hover:border-ink; }
-@utility chip-active { @apply border-ink bg-ink text-white hover:border-ink; }
+@utility btn-ghost { @apply btn border border-line bg-white text-ink hover:border-cold hover:text-cold; }
+@utility card { @apply rounded-[14px] border border-line bg-white; }
+@utility input { @apply min-h-12 w-full rounded-[10px] border border-line bg-white px-4 py-3 text-base text-ink placeholder:text-mute/70 focus:border-cold focus:ring-3 focus:ring-cold-50 focus:outline-none; }
+@utility label { @apply mb-1.5 block text-sm font-medium text-ink-2; }
+@utility chip { @apply inline-flex min-h-10 items-center whitespace-nowrap rounded-full border border-line bg-white px-4 text-sm text-ink-2 transition-colors hover:border-cold hover:text-cold; }
+@utility chip-active { @apply border-cold bg-cold text-white hover:text-white; }
 @utility hairline { @apply border-line; }
 
 @utility prose-ch {
   @apply max-w-none text-[1.0625rem] leading-[1.7] text-ink-2;
-  & h2 { @apply mt-12 mb-4 text-[1.6rem] leading-tight font-semibold text-ink; }
+  & h2 { @apply mt-12 mb-4 text-[1.6rem] leading-tight font-bold text-ink; }
   & h3 { @apply mt-8 mb-2 text-xl font-semibold text-ink; }
   & p { @apply my-4; }
-  & a { @apply text-cold underline decoration-cold/30 underline-offset-[5px] hover:decoration-cold; }
+  & a { @apply font-medium text-cold underline decoration-cold/30 underline-offset-4 hover:decoration-cold; }
   & ul { @apply my-5 space-y-2 pl-0; }
-  & ul > li { @apply relative pl-6; }
-  & ul > li::before { content: ""; @apply absolute top-[0.8em] left-0 h-px w-3 bg-heat; }
+  & ul > li { @apply relative pl-7; }
+  & ul > li::before { content: ""; @apply absolute top-[0.55em] left-1 h-2.5 w-2.5 rounded-full border-2 border-cold; }
   & strong { @apply font-semibold text-ink; }
-  & img { @apply my-8 rounded-[4px]; }
+  & img { @apply my-8 rounded-[14px]; }
 }
 
-/* Температурна шкала: холод → тепло */
-@utility thermo { background: linear-gradient(90deg, var(--color-cold) 0%, #6f8fc9 38%, #e8e4dc 50%, #ef8f6a 64%, var(--color-heat) 100%); }
+@utility thermo { background: linear-gradient(90deg, #1d4fa0 0%, #5b8ad6 35%, #e9edf3 50%, #f19a7a 65%, #e3262d 100%); }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }

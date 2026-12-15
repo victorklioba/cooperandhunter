@@ -4,6 +4,7 @@
 export const categories = [
   {
     slug: 'nastinni-kondytsionery',
+    noun: 'Кондиціонер',
     title: 'Настінні кондиціонери',
     short: 'Настінні',
     legacy: 'Wall_Conditioners',
@@ -24,6 +25,7 @@ export const categories = [
   },
   {
     slug: 'multy-split-systemy',
+    noun: 'Блок мульти-спліт',
     title: 'Мульти-спліт системи',
     short: 'Мульти-спліт',
     legacy: 'Multi_split_Systems',
@@ -42,6 +44,7 @@ export const categories = [
   },
   {
     slug: 'teplovi-nasosy',
+    noun: 'Тепловий насос',
     title: 'Теплові насоси',
     short: 'Теплові насоси',
     legacy: 'Heat_pumps',
@@ -51,6 +54,7 @@ export const categories = [
   },
   {
     slug: 'kanalni-kondytsionery',
+    noun: 'Канальний кондиціонер',
     title: 'Канальні кондиціонери',
     short: 'Канальні',
     legacy: 'Duct_air_conditioners',
@@ -60,6 +64,7 @@ export const categories = [
   },
   {
     slug: 'kasetni-kondytsionery',
+    noun: 'Касетний кондиціонер',
     title: 'Касетні кондиціонери',
     short: 'Касетні',
     legacy: 'Cassette_air_conditioners',
@@ -69,6 +74,7 @@ export const categories = [
   },
   {
     slug: 'pidlohovo-steli',
+    noun: 'Підлогово-стельовий кондиціонер',
     title: 'Підлогово-стельові кондиціонери',
     short: 'Підлогово-стельові',
     legacy: 'Floor_to_ceiling',
@@ -78,6 +84,7 @@ export const categories = [
   },
   {
     slug: 'osushuvachi-povitria',
+    noun: 'Осушувач повітря',
     title: 'Осушувачі повітря',
     short: 'Осушувачі',
     legacy: 'Air_dryers',
