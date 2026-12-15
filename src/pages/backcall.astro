@@ -49,7 +49,7 @@ import { SITE } from '../lib/site';
       const btn = form.querySelector<HTMLButtonElement>('button[type=submit]');
       setBusy(btn, true);
       try {
-        await send('BackcallMail', { username: name, phone, email: email || '-', message });
+        await send(form, 'backcall', { name, phone, email, message }, ['BackcallMail', { username: name, phone, email: email || '-', message }]);
         form.classList.add('hidden');
         document.querySelector('[data-success]')?.classList.remove('hidden');
       } catch {

@@ -136,16 +136,20 @@ import { SITE, url } from '../lib/site';
       const btn = form.querySelector<HTMLButtonElement>('button[type=submit]');
       setBusy(btn, true);
       try {
-        await send('sendOrderSuccessMail', {
+        const email = String(f.get('Email') || '').trim();
+        await send(form, 'order', {
+          orderId, name, phone, email, message: notes,
+          items: items.map((i) => ({ name: i.name, code: i.code > 0 ? String(i.code) : '', qty: i.qty, price: itemPrice(i) })),
+        }, ['sendOrderSuccessMail', {
           OrderId: orderId,
           Name: name,
           Phone: phone,
-          Email: String(f.get('Email') || '').trim() || '-',
+          Email: email || '-',
           Products: items.map((i) => `${i.name} x${i.qty}`).join(', '),
           Products_price: items.map((i) => String(itemPrice(i) * i.qty)).join(', '),
           Products_code: items.map((i) => String(i.code)).join(', '),
           message: `${notes ? notes + '\n' : ''}Разом: ${total} грн`,
-        });
+        }]);
         saveCart([]);
         $('[data-order-id]').textContent = `№${orderId}`;
         $('[data-done]').classList.remove('hidden');

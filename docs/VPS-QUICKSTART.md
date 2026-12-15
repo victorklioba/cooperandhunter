@@ -14,7 +14,7 @@
 
 Скрипт сам поставить: Node.js 22 (≥ 22.23.4), npm, git, nginx, certbot.
 
-## 4 кроки
+## 5 кроків
 
 1. **DNS.** У реєстратора домену: A-запис `@` і `www` на IP VPS. Запис `api` не чіпати (це бекенд).
    **Cloudflare:** SSL/TLS → Overview → **Full (strict)**, інакше буде "забагато переспрямувань". Перший сертифікат отримуй із сірою хмаркою (DNS only), потім вмикай помаранчеву. Деталі в [VPS.md](VPS.md#якщо-домен-у-cloudflare).
@@ -23,8 +23,9 @@
    curl -fsSL https://raw.githubusercontent.com/victorklioba/cooperandhunter/main/deploy/setup-vps.sh \
      | sudo DOMAIN=cooperandhunter.lviv.ua EMAIL=твоя@пошта bash
    ```
-3. **Перевірка:** відкрий https://cooperandhunter.lviv.ua, кошик і форму "Передзвоніть мені".
-4. **Готово.** Сайт сам оновлюється: щодня о 05:00 UTC (ціни, наявність) і протягом 10 хвилин після коміту в `main`.
+3. **Пошта для заявок:** впиши пароль SMTP у `/etc/cooperandhunter-mail.env` і перевір `sudo /opt/cooperandhunter/src/deploy/mail-check.sh --test-mail`. Деталі в [MAIL.md](MAIL.md).
+4. **Перевірка:** відкрий https://cooperandhunter.lviv.ua, кошик і форму "Передзвоніть мені".
+5. **Готово.** Сайт сам оновлюється: щодня о 05:00 UTC (ціни, наявність) і протягом 10 хвилин після коміту в `main`.
 
 ## Щоденні команди
 

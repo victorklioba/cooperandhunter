@@ -1,0 +1,6 @@
+[Unit]
+Description=Cooper&Hunter Lviv: перезапуск пошти після оновлення коду
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl try-restart cooperandhunter-mailer.service

@@ -23,6 +23,7 @@ APP_USER=cooperandhunter
 APP_DIR=/opt/cooperandhunter
 WEB_ROOT=/var/www/cooperandhunter
 ENV_FILE=/etc/cooperandhunter.env
+MAIL_ENV=/etc/cooperandhunter-mail.env
 NODE_MIN=22.23.4
 
 # Домен проксується через Cloudflare? (відповідь з заголовком server: cloudflare)
@@ -99,6 +100,16 @@ else
 fi
 SRC="$APP_DIR/src/deploy"
 
+if [[ ! -f "$MAIL_ENV" ]]; then
+  # Шаблон без пароля; пароль SMTP вписується вручну (див. docs/MAIL.md)
+  sed -e "s#^SITE_URL=.*#SITE_URL=https://$DOMAIN#" "$SRC/mail.env.example" > "$MAIL_ENV"
+  chown root:root "$MAIL_ENV"
+  chmod 600 "$MAIL_ENV"
+  echo "Створено $MAIL_ENV: впиши SMTP_PASS і перевір MAIL_TO (sudo nano $MAIL_ENV)"
+else
+  echo "$MAIL_ENV вже існує, не чіпаю"
+fi
+
 step "Перша збірка (1-3 хвилини)"
 sudo -u "$APP_USER" env HOME="$APP_DIR" CONFIG="$ENV_FILE" bash "$SRC/deploy.sh"
 
@@ -121,9 +132,23 @@ systemctl enable --now nginx
 systemctl reload nginx
 
 step "Таймери оновлення"
-install -m 644 "$SRC"/systemd/cooperandhunter-*.service "$SRC"/systemd/cooperandhunter-*.timer /etc/systemd/system/
+install -m 644 "$SRC"/systemd/cooperandhunter-*.service "$SRC"/systemd/cooperandhunter-*.timer "$SRC"/systemd/cooperandhunter-*.path /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now cooperandhunter-build.timer cooperandhunter-pull.timer
+
+step "Пошта для заявок (SMTP)"
+systemctl enable --now cooperandhunter-mailer-restart.path
+systemctl enable cooperandhunter-mailer.service
+systemctl restart cooperandhunter-mailer.service
+sleep 2
+if grep -qE '^SMTP_PASS=.+' "$MAIL_ENV"; then
+  bash "$SRC/mail-check.sh" || echo "Перевір налаштування в $MAIL_ENV і запусти: sudo $SRC/mail-check.sh"
+else
+  echo "Пароль SMTP ще не вписано. Поки його немає, форми шлють заявки на старий бекенд."
+  echo "  sudo nano $MAIL_ENV        (рядок SMTP_PASS='...')"
+  echo "  sudo systemctl restart cooperandhunter-mailer"
+  echo "  sudo $SRC/mail-check.sh --test-mail"
+fi
 
 if [[ "${ENABLE_UFW:-0}" == 1 ]]; then
   step "Фаєрвол ufw"

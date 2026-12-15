@@ -1,0 +1,9 @@
+[Unit]
+Description=Cooper&Hunter Lviv: перезапуск пошти після оновлення коду
+
+[Path]
+# deploy.sh записує сюди версію mailer/ після встановлення нової
+PathChanged=/opt/cooperandhunter/mailer.version
+
+[Install]
+WantedBy=multi-user.target
