@@ -26,10 +26,30 @@
 3. **Перевірка:** відкрий https://cooperandhunter.lviv.ua, кошик і форму "Передзвоніть мені".
 4. **Готово.** Сайт сам оновлюється: щодня о 05:00 UTC (ціни, наявність) і протягом 10 хвилин після коміту в `main`.
 
+## Як оновити сайт
+
+Нові коміти в `main` з'являються на сайті самі за ~10 хвилин, ціни й наявність оновлюються щодня о 05:00 UTC. Команди нижче потрібні, лише щоб зробити це одразу або в особливих випадках. Детально: [VPS.md, розділ 6](VPS.md#6-як-оновити-сайт-на-vps).
+
+```bash
+# Оновити зараз (код з main + свіжі ціни), 1-3 хв
+sudo systemctl start cooperandhunter-build
+journalctl -u cooperandhunter-build -n 30 --no-pager     # в кінці "Опубліковано: ..."
+
+# Яка версія на сайті
+cat /var/www/cooperandhunter/current/.commit
+
+# Змінилися deploy/nginx, deploy/systemd або setup-vps.sh: повторити встановлення
+curl -fsSL https://raw.githubusercontent.com/victorklioba/cooperandhunter/main/deploy/setup-vps.sh \
+  | sudo DOMAIN=cooperandhunter.lviv.ua bash
+
+# Після відкату, коли main виправлено: зняти паузу і зібрати
+sudo rm /var/www/cooperandhunter/HOLD
+sudo systemctl start cooperandhunter-build
+```
+
 ## Щоденні команди
 
 ```bash
-sudo systemctl start cooperandhunter-build                 # перезібрати зараз
 journalctl -u cooperandhunter-build -u cooperandhunter-pull -n 100   # логи
 systemctl list-timers 'cooperandhunter-*'                  # коли наступне оновлення
 sudo -u cooperandhunter /opt/cooperandhunter/src/deploy/rollback.sh   # відкат на попередню версію
