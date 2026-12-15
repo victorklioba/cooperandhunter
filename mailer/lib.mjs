@@ -91,7 +91,7 @@ export function compose(kind, d, { label = '', site = '' } = {}) {
   }
   lines.push('', `Ім'я: ${d.name}`, `Телефон: ${d.phone}`, `Email: ${d.email || '-'}`);
   if (d.message) lines.push('', kind === 'order' ? 'Коментар:' : 'Повідомлення:', d.message);
-  if (label) lines.push('', label);
+  if (label && !(d.message || '').includes(label)) lines.push('', label);
   if (site) lines.push('', `Надіслано з ${site}`);
   return { subject, text: lines.join('\n') + '\n' };
 }
