@@ -1,4 +1,5 @@
 import raw from '../data/catalog.json';
+import heatPumps from '../data/heat-pumps.json';
 import { categories as CATS, slugify } from '../data/categories.mjs';
 export { slugify };
 import { priceUah, isAccessory } from './site';
@@ -31,7 +32,14 @@ export interface Product {
   minPrice?: number;
   pdf: string | null;
   image: string;
+  /** Локальний розділ (теплові насоси): ціна фіксована в грн, без звірки з бекендом. */
+  local: boolean;
+  model: string | null;
+  about: AboutBlock[];
+  /** Ключові параметри для картки товару: [назва, значення]. */
+  cardSpecs: [string, string][];
 }
+export interface AboutBlock { p?: string; h?: string; li?: string[] }
 export interface Series { api: string; slug: string; title: string; pdf?: string; products: Product[] }
 export interface Category {
   slug: string; title: string; short: string; legacy: string; image: string; description: string;
@@ -65,7 +73,7 @@ function areaFor(name: string, specs: Spec[]): number | null {
 }
 
 function heatMinFor(specs: Spec[]): number | null {
-  const s = specs.find((x) => /температур.*обігрів/i.test(x.label));
+  const s = specs.find((x) => /температур.*обігрів/i.test(x.label)) ?? specs.find((x) => /Температура зовнішнього повітря/i.test(x.label));
   const m = s?.value.match(/(-\s?\d{1,2})/);
   return m ? parseInt(m[1].replace(/\s/g, ''), 10) : null;
 }
@@ -81,37 +89,65 @@ const PDFS = new Set([
   'Nature', 'Supreme Continental', 'Supreme', 'UNITERM', 'VIP', 'Veritas', 'Vital', 'floortoceling', 'СH-D014WD8-30LD',
 ]);
 
+/** Перше число з характеристики (12 (обігрів) | 11 (охолодження) -> 12). */
+function firstNum(specs: Spec[], re: RegExp): string | null {
+  const v = specs.find((x) => re.test(x.label))?.value.match(/\d+(?:[.,]\d+)?/)?.[0];
+  return v ? v.replace(',', '.') : null;
+}
+
+const LOCAL: Record<string, any> = { 'heat-pumps': heatPumps };
+/** Дані локального розділу в тому ж вигляді, що й з бекенду: { [seriesSlug]: models[] }. */
+function localData(key: string): Record<string, any[]> {
+  const out: Record<string, any[]> = {};
+  for (const m of (LOCAL[key]?.items ?? []) as any[]) (out[m.series] ??= []).push(m);
+  return out;
+}
+
 const used = new Set<string>();
 const all: Product[] = [];
 
 export const categories: Category[] = CATS.map((c: any) => {
-  const data = (raw as any).categories[c.slug] || {};
+  const data = c.local ? localData(c.local) : (raw as any).categories[c.slug] || {};
   const build = (m: any, series: any | null): Product => {
     let slug = slugify(m.name);
     if (used.has(slug)) slug = `${slug}-${m.code}`;
     used.add(slug);
     const specs = parseLines(m.description);
-    const pdfKey = series?.pdf ?? (c.series ? null : m.subcategory);
+    const local = Boolean(c.local);
+    const pdfKey = local ? null : series?.pdf ?? (c.series ? null : m.subcategory);
+    const heatMin = heatMinFor(specs);
+    const power = firstNum(specs, /^Номінальна потужність/i);
+    const cop = firstNum(specs, /^COP/i);
     const p: Product = {
       id: m.id, code: m.code, name: m.name, slug,
       displayName: /^(CH|СН|СH|CHML)[-\s]/u.test(m.name) ? `${c.noun} Cooper&Hunter ${m.name}` : m.name.charAt(0).toUpperCase() + m.name.slice(1),
       apiCategory: m.category, apiSubcategory: m.subcategory,
       categorySlug: c.slug, categoryTitle: c.title,
       seriesSlug: series?.slug ?? null, seriesTitle: series?.title ?? null, seriesApi: series?.api ?? null,
-      priceUsd: m.priceUsd, price: priceUah(m.priceUsd), stock: m.stock, inStock: m.stock > 0,
+      priceUsd: m.priceUsd, price: local ? Number(m.priceUah) || 0 : priceUah(m.priceUsd), stock: m.stock, inStock: m.stock > 0,
       weight: m.weight, manufacturer: m.manufacturer,
       functions: parseLines(m.functions).filter((f) => /так/i.test(f.value)),
       specs,
       area: areaFor(m.name, specs),
-      heatMin: heatMinFor(specs),
+      heatMin,
       seer: seerFor(specs),
       pdf: pdfKey && PDFS.has(pdfKey) ? `/docs/${pdfKey}.pdf` : null,
-      image: `/img/p/${m.code}.webp`,
+      image: m.image ?? `/img/p/${m.code}.webp`,
+      local,
+      model: m.model ?? null,
+      about: m.about ?? [],
+      cardSpecs: local
+        ? ([
+            power ? ['Потужність', `${power} кВт`] : null,
+            cop ? ['COP', cop] : null,
+            heatMin != null ? ['Працює до', `${heatMin} °C`] : null,
+          ].filter(Boolean) as [string, string][])
+        : [],
     };
     all.push(p);
     return p;
   };
-  const series: Series[] = (c.series || []).map((s: any) => ({ ...s, products: (data[s.slug] || []).map((m: any) => build(m, s)) }));
+  const series: Series[] = (c.series || []).map(({ match, ...s }: any) => ({ ...s, api: s.api ?? '', products: (data[s.slug] || []).map((m: any) => build(m, s)) }));
   const flat: Product[] = c.series ? [] : (data._all || []).map((m: any) => build(m, null));
   const products = c.series ? series.flatMap((s) => s.products) : flat;
   return {

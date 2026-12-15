@@ -1,6 +1,25 @@
 // Структура каталогу. "api" описує, як отримати товари з бекенду:
 //   { series: [...] }  -> POST /getModels { subcategory } для кожної серії
 //   { products: "..." } -> POST /getProducts { name }
+// Серії теплових насосів (локальний розділ). match: назва серії з картки товару на cooperhunter-centre.com.ua.
+export const heatPumpSeries = [
+  { slug: 'unitherm-3-split', title: 'Unitherm 3 Split R32', match: /^unitherm 3(\(4\))? split/i },
+  { slug: 'unitherm-3-all-in-one', title: 'Unitherm 3 All-in-one R32', match: /^unitherm 3 all-in-one/i },
+  { slug: 'unitherm-monotype', title: 'Unitherm Monotype', match: /^unitherm monotype/i },
+  { slug: 'unitherm-5', title: 'Unitherm 5', match: /^unitherm 5/i },
+  { slug: 'unitherm-2', title: 'Unitherm 2', match: /^unitherm 2/i },
+  { slug: 'easy-therm', title: 'Easy Therm', match: /^easy therm/i },
+  { slug: 'ecopower-r290', title: 'Ecopower R290', match: /^ecopower r290/i },
+  { slug: 'ecopower-pro', title: 'Ecopower Pro', match: /^ecopower pro/i },
+  { slug: 'hyperpower', title: 'Hyperpower', match: /^hyperpower/i },
+  { slug: 'evipower-premium-inverter', title: 'Evipower Premium Inverter', match: /^evipower premium/i },
+  { slug: 'evipower-inverter', title: 'Evipower Inverter', match: /^evipower inverter/i },
+  { slug: 'evipower', title: 'Evipower', match: /^evipower$/i },
+  { slug: 'promyslovi', title: 'Промислові', match: /^$/ },
+  { slug: 'turbo-inverter-baseiny', title: 'Turbo Inverter для басейнів', match: /^turbo inverter/i },
+  { slug: 'boost-inverter-baseiny', title: 'Boost Inverter для басейнів', match: /^boost inverter/i },
+];
+
 export const categories = [
   {
     slug: 'nastinni-kondytsionery',
@@ -49,8 +68,10 @@ export const categories = [
     short: 'Теплові насоси',
     legacy: 'Heat_pumps',
     image: 'Heat-pumps',
-    description: 'Теплові насоси повітря-вода Cooper&Hunter UNITERM для опалення та гарячого водопостачання будинку.',
-    products: 'Heat pumps',
+    description: 'Теплові насоси повітря-вода Cooper&Hunter для опалення, охолодження та гарячої води: Unitherm, Easy Therm, Ecopower R290, Evipower, промислові моделі та насоси для басейнів.',
+    // Розділ не з бекенду: моделі й ціни в src/data/heat-pumps.json (scripts/import-heat-pumps.mjs)
+    local: 'heat-pumps',
+    series: heatPumpSeries,
   },
   {
     slug: 'kanalni-kondytsionery',

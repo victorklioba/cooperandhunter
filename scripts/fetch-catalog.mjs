@@ -47,6 +47,7 @@ async function main() {
   const out = { fetchedAt: new Date().toISOString(), source: API, categories: {} };
   let total = 0;
   for (const cat of categories) {
+    if (cat.local) continue; // локальний розділ (src/data/<local>.json), не з бекенду
     if (cat.series) {
       out.categories[cat.slug] = {};
       for (const s of cat.series) {

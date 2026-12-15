@@ -8,6 +8,8 @@ const site = (process.env.SITE_URL || 'https://victorklioba.github.io').replace(
 const base = (process.env.BASE_PATH || '/cooperandhunter').replace(/\/$/, '');
 const dist = new URL('../dist/', import.meta.url).pathname;
 const catalog = JSON.parse(await readFile(new URL('../src/data/catalog.json', import.meta.url), 'utf8'));
+// Локальні розділи (не з бекенду), як у src/lib/catalog.ts
+const local = { 'heat-pumps': JSON.parse(await readFile(new URL('../src/data/heat-pumps.json', import.meta.url), 'utf8')) };
 
 const page = (to) => `<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>Сторінка переїхала</title>
 <meta name="robots" content="noindex"><link rel="canonical" href="${site}${base}${to}"><meta http-equiv="refresh" content="0; url=${base}${to}">
@@ -20,6 +22,26 @@ const redirects = new Map([
 const used = new Set();
 for (const c of categories) {
   redirects.set(`/catalog/${c.legacy}/`, `/catalog/${c.slug}/`);
+  if (c.local) {
+    const { items = [], legacy = [] } = local[c.local];
+    const slugs = new Map();
+    for (const m of items) {
+      let slug = slugify(m.name);
+      if (used.has(slug)) slug = `${slug}-${m.code}`;
+      used.add(slug);
+      slugs.set(m, slug);
+    }
+    for (const s of c.series) if (items.some((m) => m.series === s.slug)) redirects.set(`/catalog/${c.legacy}/${s.slug}/`, `/catalog/${c.slug}/${s.slug}/`);
+    // Моделі, що були в розділі раніше (бекенд): на ту саму модель у новому каталозі, інакше на розділ
+    for (const old of legacy) {
+      const code = old.name.match(/CH-[\w.]+/i)?.[0]?.toUpperCase();
+      const same = code && items.find((m) => m.model.toUpperCase().split('/').some((x) => x === code));
+      const to = same ? `/product/${slugs.get(same)}/` : `/catalog/${c.slug}/`;
+      redirects.set(`/catalog/${c.legacy}/subcategory/${old.name}/`, to);
+      if (![...slugs.values()].includes(old.slug)) redirects.set(`/product/${old.slug}/`, to);
+    }
+    continue;
+  }
   const data = catalog.categories[c.slug] || {};
   const add = (m, seriesApi) => {
     let slug = slugify(m.name);
@@ -59,7 +81,6 @@ await writeFile(join(dist, 'manifest.webmanifest'), JSON.stringify({
 // llms.txt: короткий опис магазину для AI-асистентів (llmstxt.org)
 const { faq } = await import('../src/data/faq.mjs');
 const abs = (p) => `${site}${base}${p}`;
-const uah = (usd) => Math.round(usd * RATE).toLocaleString('uk-UA').replace(/ /g, ' ');
 const lines = [
   '# Cooper&Hunter Львів (Еко-СТ)',
   '',
@@ -74,9 +95,10 @@ const lines = [
   '',
 ];
 for (const c of categories) {
-  const all = Object.values(catalog.categories[c.slug] || {}).flat();
-  const priced = all.filter((m) => m.priceUsd > 0 && !/модуль/i.test(m.name));
-  const from = priced.length ? `, ціни від ${uah(Math.min(...priced.map((m) => m.priceUsd)))} грн` : '';
+  const all = c.local ? local[c.local].items : Object.values(catalog.categories[c.slug] || {}).flat();
+  const uahOf = (m) => (c.local ? Number(m.priceUah) || 0 : Math.round(m.priceUsd * RATE));
+  const priced = all.filter((m) => uahOf(m) > 0 && !/модуль/i.test(m.name));
+  const from = priced.length ? `, ціни від ${Math.min(...priced.map(uahOf)).toLocaleString('uk-UA').replace(/[\u00a0\u202f]/g, ' ')} грн` : '';
   const ser = c.series ? ` Серії: ${c.series.map((x) => x.title).join(', ')}.` : '';
   lines.push(`- [${c.title}](${abs(`/catalog/${c.slug}/`)}): моделей у каталозі ${all.length}${from}.${ser}`);
 }
