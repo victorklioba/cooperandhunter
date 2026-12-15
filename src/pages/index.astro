@@ -5,7 +5,7 @@ import ProductCard from '../components/ProductCard.astro';
 import Faq from '../components/Faq.astro';
 import { faqLd } from '../data/faq.mjs';
 import { categories, products, byPrice } from '../lib/catalog';
-import { SITE, url, formatUah, isAccessory } from '../lib/site';
+import { SITE, url, formatUah, isAccessory, modelsLabel } from '../lib/site';
 
 const wall = categories.find((c) => c.slug === 'nastinni-kondytsionery')!;
 const popular = ['vital', 'veritas', 'arctic', 'daytona', 'supreme-continental', 'supreme', 'vip', 'majesty']
@@ -40,7 +40,7 @@ const sizing = [
         <ul class="mt-5 space-y-2 text-[15px] text-white/90 sm:text-[16px]">
           <li class="flex gap-2.5"><Icon name="check" class="h-5 w-5 shrink-0 text-[#7fb0ff]" />Офіційна гарантія до 5 років</li>
           <li class="flex gap-2.5"><Icon name="check" class="h-5 w-5 shrink-0 text-[#7fb0ff]" />Монтаж власною бригадою від 8 500 грн</li>
-          <li class="flex gap-2.5"><Icon name="check" class="h-5 w-5 shrink-0 text-[#7fb0ff]" />{inStock} моделей на складі у Львові</li>
+          <li class="flex gap-2.5"><Icon name="check" class="h-5 w-5 shrink-0 text-[#7fb0ff]" />{modelsLabel(inStock)} на складі у Львові</li>
         </ul>
         <div class="mt-7 flex flex-col gap-3 sm:flex-row">
           <a href={url(`/catalog/${wall.slug}/`)} class="btn-accent">Обрати кондиціонер</a>
@@ -61,7 +61,7 @@ const sizing = [
         <a href={url(`/catalog/${c.slug}/`)} class="group flex flex-col rounded-[14px] border border-line bg-white p-3 transition-shadow hover:shadow-[0_8px_30px_-12px_rgba(22,27,38,.25)] sm:p-4">
           <div class="aspect-[4/3]"><img src={url(`/img/site/${c.image}.webp`)} alt="" loading="lazy" width="600" height="450" class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" /></div>
           <h3 class="mt-2 text-[15px] leading-snug font-semibold group-hover:text-cold sm:text-[17px]">{c.title}</h3>
-          <p class="mt-1 text-[13px] text-mute">{c.products.length} моделей · від <b class="font-semibold text-ink">{formatUah(minPrice(c.products))}</b></p>
+          <p class="mt-1 text-[13px] text-mute">{modelsLabel(c.products.length)} · від <b class="font-semibold text-ink">{formatUah(minPrice(c.products))}</b></p>
         </a>
       ))}
       <a href={url('/docs/cooper-hunter-catalog-2025.pdf')} target="_blank" rel="noopener" class="flex flex-col justify-between rounded-[14px] bg-cold p-4 text-white transition-colors hover:bg-cold-2">
@@ -179,8 +179,4 @@ const sizing = [
     </div>
   </section>
 
-  <script>
-    import { initLive } from '../scripts/live';
-    initLive();
-  </script>
 </Base>

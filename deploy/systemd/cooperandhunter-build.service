@@ -1,5 +1,5 @@
 [Unit]
-Description=Cooper&Hunter Lviv: повна збірка сайту (свіжий каталог з API)
+Description=Cooper&Hunter Lviv: повна збірка сайту
 Wants=network-online.target
 After=network-online.target
 

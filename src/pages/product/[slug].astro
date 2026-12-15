@@ -4,7 +4,8 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ProductCard from '../../components/ProductCard.astro';
 import Icon from '../../components/Icon.astro';
 import { products, categories, type Product } from '../../lib/catalog';
-import { SITE, url, priceLabel } from '../../lib/site';
+import { SITE, url, priceLabel, formatUah } from '../../lib/site';
+import { INSTALL_PRICE } from '../../data/install.mjs';
 
 export function getStaticPaths() {
   return products.map((p) => ({ params: { slug: p.slug }, props: { p } }));
@@ -70,7 +71,7 @@ const ld = {
           <p class="mt-2 text-[2.2rem] leading-none font-bold" data-live-price>{priceLabel(p.price)}</p>
           <div class="mt-5 grid grid-cols-1 gap-2.5">
             {hasPrice && <button type="button" class="btn-accent w-full !min-h-13 text-base" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-uah={p.local ? p.price : undefined} data-image={p.image} data-url={`/product/${p.slug}/`}><Icon name="cart" class="h-5 w-5" /><span data-label>Купити</span></button>}
-            {canInstall && <button type="button" class="btn-primary w-full" data-add-to-cart data-with-install="8500" data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-uah={p.local ? p.price : undefined} data-image={p.image} data-url={`/product/${p.slug}/`}><Icon name="wrench" class="h-5 w-5" /><span data-label>Купити з монтажем</span><span class="font-normal opacity-80">+8 500 грн</span></button>}
+            {canInstall && <button type="button" class="btn-primary w-full" data-add-to-cart data-with-install={INSTALL_PRICE} data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-uah={p.local ? p.price : undefined} data-image={p.image} data-url={`/product/${p.slug}/`}><Icon name="wrench" class="h-5 w-5" /><span data-label>Купити з монтажем</span><span class="font-normal opacity-80">+{formatUah(INSTALL_PRICE)}</span></button>}
             <a href={`tel:${SITE.phones[0].tel}`} class="btn-ghost w-full"><Icon name="phone" class="h-5 w-5" /><span class="hidden sm:inline">Консультація:</span> <span class="mono whitespace-nowrap">{SITE.phones[0].label}</span></a>
           </div>
         </div>
@@ -154,8 +155,6 @@ const ld = {
     </div>
   </div>}
   <script>
-    import { initLive } from '../../scripts/live';
-    initLive();
     const bar = document.querySelector<HTMLElement>('[data-sticky-buy]');
     const main = document.querySelector('main .btn-accent[data-add-to-cart]');
     if (bar && main) new IntersectionObserver(([e]) => { bar.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(main);

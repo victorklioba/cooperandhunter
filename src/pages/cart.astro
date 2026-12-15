@@ -50,7 +50,6 @@ import { SITE, url } from '../lib/site';
   <script>
     import { getCart, saveCart, fmt, itemPrice, type CartItem } from '../scripts/cart';
     import { isBot, normalizePhone, send, setBusy } from '../scripts/forms';
-    import { fetchLive } from '../scripts/live';
 
     const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
     const base = window.CH.base;
@@ -97,16 +96,17 @@ import { SITE, url } from '../lib/site';
     });
     document.addEventListener('cart:change', render);
     render();
-    // Ціна в кошику могла застаріти з моменту додавання: звіряємо з бекендом
+    // Ціна в кошику могла застаріти з моменту додавання: звіряємо з поточним каталогом сайту (prices.json)
     async function refreshPrices() {
+      const res = await fetch(`${base}/prices.json`, { cache: 'no-cache', signal: AbortSignal.timeout(8000) });
+      if (!res.ok) return;
+      const { install, items: prices } = (await res.json()) as { install: number; items: Record<string, number> };
       const items = getCart();
-      const goods = items.filter((i) => i.parent == null);
-      const live = await fetchLive(goods.flatMap((i) => i.series ?? []), goods.flatMap((i) => i.cat ?? []));
-      const map = new Map(live.map((m) => [Number(m.ItemCode), Number(m.Price)]));
       let changed = false;
-      for (const i of goods) {
-        const p = map.get(i.code);
-        if (p && p > 0 && p !== i.priceUsd) { i.priceUsd = p; changed = true; }
+      for (const i of items) {
+        const now = i.parent != null ? install : prices[String(i.code)];
+        // Товар без ціни (0) або зниклий з каталогу лишаємо як є: менеджер уточнить
+        if (now > 0 && now !== itemPrice(i)) { i.uah = now; changed = true; }
       }
       if (changed) {
         saveCart(items);
@@ -121,7 +121,7 @@ import { SITE, url } from '../lib/site';
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       err.classList.add('hidden');
-      // Звірка цін не повинна затримувати замовлення, якщо бекенд каталогу недоступний
+      // Звірка цін не повинна затримувати замовлення, якщо мережа повільна
       await Promise.race([fresh, new Promise((r) => setTimeout(r, 3000))]);
       const items: CartItem[] = getCart();
       if (!items.length) return;

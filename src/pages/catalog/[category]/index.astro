@@ -4,7 +4,7 @@ import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import ProductGrid from '../../../components/ProductGrid.astro';
 import ContactCta from '../../../components/ContactCta.astro';
 import { categories, type Category } from '../../../lib/catalog';
-import { url } from '../../../lib/site';
+import { url, modelsLabel } from '../../../lib/site';
 
 export function getStaticPaths() {
   return categories.map((c) => ({ params: { category: c.slug }, props: { c } }));
@@ -20,7 +20,7 @@ const ld = {
     <Breadcrumbs items={[{ label: 'Каталог', href: '/catalog/' }, { label: c.title }]} />
     <header class="grid grid-cols-1 gap-4 pt-2 pb-6 lg:grid-cols-[1fr_auto] lg:items-end">
       <div>
-        <p class="eyebrow">Cooper&Hunter · {c.products.length} моделей</p>
+        <p class="eyebrow">Cooper&Hunter · {modelsLabel(c.products.length)}</p>
         <h1 class="mt-2 text-[1.75rem] leading-tight font-bold sm:text-4xl">{c.title}</h1>
         <p class="mt-3 max-w-3xl text-[16px] text-ink-2">{c.description}</p>
       </div>

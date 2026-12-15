@@ -3,16 +3,16 @@ import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ContactCta from '../../components/ContactCta.astro';
 import { categories } from '../../lib/catalog';
-import { url, formatUah, isAccessory } from '../../lib/site';
+import { url, formatUah, isAccessory, modelsLabel } from '../../lib/site';
 const minPrice = (c: (typeof categories)[number]) => Math.min(...c.products.filter((p) => !isAccessory(p.name)).map((p) => p.price).filter((n) => n > 0));
 ---
 <Base title="Каталог кондиціонерів Cooper&Hunter у Львові" description="Каталог кліматичної техніки Cooper&Hunter: настінні кондиціонери, мульти-спліт системи, теплові насоси, канальні, касетні, підлогово-стельові кондиціонери та осушувачі повітря.">
   <div class="container-x">
     <Breadcrumbs items={[{ label: 'Каталог' }]} />
     <header class="pt-2 pb-8">
-      <p class="eyebrow">7 категорій · 110 моделей</p>
+      <p class="eyebrow">{categories.length} категорій · {modelsLabel(categories.reduce((s, c) => s + c.products.length, 0))}</p>
       <h1 class="mt-2 text-[1.75rem] leading-tight font-bold sm:text-4xl">Каталог Cooper&Hunter</h1>
-      <p class="mt-3 max-w-3xl text-[16px] text-ink-2">Ціни в гривнях. Наявність на складі у Львові оновлюється щодня.</p>
+      <p class="mt-3 max-w-3xl text-[16px] text-ink-2">Ціни в гривнях. Наявність на складі у Львові уточнюйте в менеджера.</p>
     </header>
     <div class="grid grid-cols-1 gap-x-8 gap-y-14 md:grid-cols-2 xl:grid-cols-3">
       {categories.map((c, i) => (

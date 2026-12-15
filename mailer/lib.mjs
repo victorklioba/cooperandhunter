@@ -71,8 +71,23 @@ export function validate(kind, body, { minFillMs = 2500 } = {}) {
 
 const fmt = (n) => new Intl.NumberFormat('uk-UA').format(n).replace(/ /g, ' ') + ' грн';
 
-/** Тема і текст листа для менеджера. label: позначка сайту, наприклад "[Сайт: Тернопіль]". */
-export function compose(kind, d, { label = '', site = '' } = {}) {
+const SITE_TAG = /^\[Сайт: [^\]\n]{1,40}\]/;
+
+/** Ціна з каталогу сайту для позиції (prices.json): код товару або монтаж (позиція без коду з назвою "...монтаж..."). */
+function catalogPrice(item, prices) {
+  if (!prices) return undefined;
+  if (item.code) return prices.items?.[item.code] ?? null;
+  if (/монтаж/i.test(item.name) && prices.install) return prices.install;
+  return undefined;
+}
+
+/**
+ * Тема і текст листа для менеджера. label: позначка сайту, наприклад "[Сайт: Тернопіль]";
+ * якщо не задана, береться з початку повідомлення (тернопільська копія на GitHub Pages шле через львівський сервіс).
+ * prices: { install, items: { код: грн } } з prices.json сайту. Ціни приходять з браузера, тож розбіжності позначаються.
+ */
+export function compose(kind, d, { label = '', site = '', prices = null } = {}) {
+  if (!label) label = (d.message || '').match(SITE_TAG)?.[0] || '';
   const pre = label ? `${label} ` : '';
   const lines = [];
   let subject;
@@ -83,6 +98,9 @@ export function compose(kind, d, { label = '', site = '' } = {}) {
     d.items.forEach((i, n) => {
       lines.push(`${n + 1}. ${i.name}${i.code ? ` (код ${i.code})` : ''}`);
       lines.push(`   ${i.qty} шт. × ${i.price ? fmt(i.price) : 'ціну уточнити'} = ${i.price ? fmt(i.price * i.qty) : '-'}`);
+      const now = catalogPrice(i, prices);
+      if (now === null) lines.push('   УВАГА: товару з цим кодом немає в каталозі сайту, перевірте ціну');
+      else if (now !== undefined && now > 0 && now !== i.price) lines.push(`   УВАГА: на сайті зараз ${fmt(now)}, перевірте ціну`);
     });
     lines.push('', `Разом: ${fmt(total)}`);
   } else {

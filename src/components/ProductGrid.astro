@@ -74,8 +74,6 @@ const hasWifi = items.some((p) => /wi-?fi/i.test(p.name));
 </div>
 
 <script>
-  import { initLive } from '../scripts/live';
-  initLive();
   const root = document.querySelector<HTMLElement>('[data-filters]');
   const grid = document.querySelector<HTMLElement>('[data-grid]');
   const sort = document.querySelector<HTMLSelectElement>('[data-sort]');

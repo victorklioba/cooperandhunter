@@ -1,6 +1,6 @@
 # Cooper&Hunter Львів: новий сайт
 
-Новий фронтенд фірмового магазину [cooperandhunter.lviv.ua](https://cooperandhunter.lviv.ua). Статичний сайт на **Astro + Tailwind CSS**, mobile-first. Публікується на **GitHub Pages** або на **власному VPS** (nginx). Бекенд (`api.cooperandhunter.lviv.ua`) залишається попереднім.
+Новий фронтенд фірмового магазину [cooperandhunter.lviv.ua](https://cooperandhunter.lviv.ua). Статичний сайт на **Astro + Tailwind CSS**, mobile-first. Публікується на **GitHub Pages** або на **власному VPS** (nginx). Каталог береться зі знімка `src/data/catalog.json` (старий бекенд `api.cooperandhunter.lviv.ua` вимкнено), заявки з форм надсилає листом `mailer/` на VPS.
 
 - Запуск на VPS: [коротка інструкція](docs/VPS-QUICKSTART.md) і [детальна інструкція](docs/VPS.md)
 - Оновлення сайту на VPS: [docs/VPS.md, розділ 6](docs/VPS.md#6-як-оновити-сайт-на-vps)
@@ -44,7 +44,7 @@ src/data/faq.mjs          питання і відповіді (FAQ на гол�
 src/lib/                  SITE-константи (телефони, адреса), робота з каталогом
 src/pages/                сторінки: головна, каталог, товар, монтаж, сервіс, контакти, статті, кошик
 src/scripts/              клієнтський JS: кошик, live-ціни, пошук, форми, меню
-scripts/fetch-catalog.mjs завантаження каталогу з API
+scripts/fetch-catalog.mjs завантаження каталогу зі старого API (вручну: npm run fetch:catalog; API вимкнено)
 scripts/import-heat-pumps.mjs  оновлення теплових насосів: npm run import:heat-pumps
 scripts/postbuild.mjs     redirect-сторінки, robots.txt, manifest, llms.txt
 scripts/og-images.mjs     JPG-прев'ю для соцмереж
@@ -68,7 +68,7 @@ npm run build:offline  # збірка з наявного знімка catalog.j
 
 ## Деплой на GitHub Pages
 
-`.github/workflows/deploy.yml` збирає і публікує сайт при push у `main`, щодня о 05:00 UTC (оновлення цін і наявності) і вручну (Actions → Run workflow).
+`.github/workflows/deploy.yml` збирає і публікує сайт при push у `main` і вручну (Actions → Run workflow).
 
 У налаштуваннях репозиторію: **Settings → Pages → Source: GitHub Actions**.
 
@@ -96,6 +96,6 @@ sudo systemctl start cooperandhunter-build
 
 ## Налаштування
 
-- Курс USD→UAH (ціни в API в доларах): `RATE` у `src/data/config.mjs` (зараз 46, як на старому сайті).
+- Курс USD→UAH (ціни кондиціонерів у catalog.json у доларах): `RATE` у `src/data/config.mjs` (зараз 46, як на старому сайті).
 - Телефони, адреса, графік: `SITE` у `src/lib/site.ts`.
 - Нова серія: додати в `src/data/categories.mjs` (поле `api` має збігатися з `subcategory` у бекенді).

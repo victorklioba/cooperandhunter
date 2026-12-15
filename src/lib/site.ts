@@ -21,7 +21,6 @@ export const SITE = {
   hours: 'пн-пт 9:00-17:00, сб-нд вихідний',
   facebook: 'https://www.facebook.com/ecost.lv',
   globalNews: 'https://cooperandhunter.com/en/news/',
-  api: 'https://api.cooperandhunter.lviv.ua/api/v1',
   mail: MAIL,
   rate: RATE,
   gaId: 'G-PV1BBVV1MN',
@@ -58,4 +57,11 @@ export function priceLabel(n: number): string {
 /** Аксесуари (модулі, комплекти) показуються після основних товарів. */
 export function isAccessory(name: string): boolean {
   return /модуль|kit\b/i.test(name);
+}
+
+/** "1 модель", "3 моделі", "5 моделей" (з числом). */
+export function modelsLabel(n: number): string {
+  const d = n % 10, h = n % 100;
+  const w = d === 1 && h !== 11 ? 'модель' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? 'моделі' : 'моделей';
+  return `${n} ${w}`;
 }
