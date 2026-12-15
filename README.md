@@ -3,6 +3,7 @@
 Новий фронтенд фірмового магазину [cooperandhunter.lviv.ua](https://cooperandhunter.lviv.ua). Статичний сайт на **Astro + Tailwind CSS**, mobile-first. Публікується на **GitHub Pages** або на **власному VPS** (nginx). Бекенд (`api.cooperandhunter.lviv.ua`) залишається попереднім.
 
 - Запуск на VPS: [коротка інструкція](docs/VPS-QUICKSTART.md) і [детальна інструкція](docs/VPS.md)
+- Оновлення сайту на VPS: [docs/VPS.md, розділ 6](docs/VPS.md#6-як-оновити-сайт-на-vps)
 - Публікація на GitHub Pages: розділ [Деплой на GitHub Pages](#деплой-на-github-pages)
 
 ## Що змінилося порівняно зі старим сайтом
@@ -85,7 +86,13 @@ curl -fsSL https://raw.githubusercontent.com/victorklioba/cooperandhunter/main/d
   | sudo DOMAIN=cooperandhunter.lviv.ua EMAIL=твоя@пошта bash
 ```
 
-Деталі: [docs/VPS-QUICKSTART.md](docs/VPS-QUICKSTART.md), [docs/VPS.md](docs/VPS.md).
+Оновити сайт зараз (нові коміти в `main` і так з'являються самі за ~10 хв):
+
+```bash
+sudo systemctl start cooperandhunter-build
+```
+
+Деталі: [docs/VPS-QUICKSTART.md](docs/VPS-QUICKSTART.md), [docs/VPS.md](docs/VPS.md) (оновлення: розділ 6).
 
 ## Налаштування
 
