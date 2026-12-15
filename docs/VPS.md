@@ -190,6 +190,8 @@ sudo systemctl start cooperandhunter-build
 sudo -u cooperandhunter /opt/cooperandhunter/src/deploy/rollback.sh --list
 sudo -u cooperandhunter /opt/cooperandhunter/src/deploy/rollback.sh             # на одну назад
 sudo -u cooperandhunter /opt/cooperandhunter/src/deploy/rollback.sh 20261215-050012
+# Після відкату автоматичні збірки на паузі. Коли main виправлено:
+sudo rm /var/www/cooperandhunter/HOLD && sudo systemctl start cooperandhunter-build
 
 # Логи nginx
 sudo tail -f /var/log/nginx/access.log /var/log/nginx/error.log
@@ -200,6 +202,8 @@ sudo certbot renew --dry-run
 ```
 
 Сертифікат Let's Encrypt діє 90 днів і продовжується автоматично (`certbot.timer`).
+
+Конфіг nginx віддає заголовки безпеки, зокрема HSTS і Content-Security-Policy. CSP дозволяє лише сам сайт, бекенд каталогу, Google Analytics, карту Google і YouTube. Якщо додаєш на сайт новий зовнішній сервіс (чат, піксель, віджет), допиши його домен у `Content-Security-Policy` в `deploy/nginx/cooperandhunter.conf`, інакше браузер його заблокує.
 
 Після оновлення скриптів у репозиторії (`deploy/systemd`, `deploy/nginx`) перезапусти `setup-vps.sh` або скопіюй файли вручну: таймери й nginx беруть свої копії з `/etc`. Сам `deploy.sh` оновлюється автоматично разом з кодом.
 

@@ -99,11 +99,18 @@ step "Перша збірка (1-3 хвилини)"
 sudo -u "$APP_USER" env HOME="$APP_DIR" CONFIG="$ENV_FILE" bash "$SRC/deploy.sh"
 
 step "nginx"
-sed "s/cooperandhunter\.lviv\.ua/$DOMAIN/g" "$SRC/nginx/cooperandhunter.conf" > /etc/nginx/sites-available/cooperandhunter.conf
+# Адресу бекенду (api.cooperandhunter.lviv.ua у CSP) не чіпаємо, міняємо лише домен сайту
+sed -e 's/api\.cooperandhunter\.lviv\.ua/@CH_API_HOST@/g' -e "s/cooperandhunter\.lviv\.ua/$DOMAIN/g" -e 's/@CH_API_HOST@/api.cooperandhunter.lviv.ua/g' \
+  "$SRC/nginx/cooperandhunter.conf" > /etc/nginx/sites-available/cooperandhunter.conf
 ln -sfn /etc/nginx/sites-available/cooperandhunter.conf /etc/nginx/sites-enabled/cooperandhunter.conf
 # Стандартна сторінка "Welcome to nginx" не потрібна
 if [[ -L /etc/nginx/sites-enabled/default ]] && [[ "$(readlink -f /etc/nginx/sites-enabled/default)" == /etc/nginx/sites-available/default ]]; then
   rm /etc/nginx/sites-enabled/default
+fi
+# Конфіг щойно перезаписано, тому HTTPS від certbot з нього зник. Якщо сертифікат уже є,
+# повертаємо його в конфіг (без EMAIL і без перевипуску), інакше сайт втратить HTTPS.
+if [[ -d "/etc/letsencrypt/live/$DOMAIN" ]]; then
+  certbot install --nginx --cert-name "$DOMAIN" --redirect -n
 fi
 nginx -t
 systemctl enable --now nginx
@@ -123,17 +130,21 @@ if [[ "${ENABLE_UFW:-0}" == 1 ]]; then
 fi
 
 step "HTTPS (Let's Encrypt)"
-server_ips=" $(hostname -I 2>/dev/null || true) "
-dns_ip=$(getent ahostsv4 "$DOMAIN" | awk 'NR==1 {print $1}' || true)
-if [[ -z "$EMAIL" ]]; then
-  echo "EMAIL не задано. Коли DNS буде готовий, запусти:"
-  echo "  sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN --redirect -m you@example.com --agree-tos -n"
-elif [[ -z "$dns_ip" || "$server_ips" != *" $dns_ip "* ]]; then
-  echo "DNS $DOMAIN вказує на ${dns_ip:-нічого}, а адреси цього сервера:$server_ips"
-  echo "Онови A-записи і потім запусти:"
-  echo "  sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN --redirect -m $EMAIL --agree-tos -n"
+if [[ -d "/etc/letsencrypt/live/$DOMAIN" ]]; then
+  echo "Сертифікат для $DOMAIN уже є і підключений у nginx."
 else
-  certbot --nginx -d "$DOMAIN" -d "www.$DOMAIN" --redirect -m "$EMAIL" --agree-tos -n
+  server_ips=" $(hostname -I 2>/dev/null || true) "
+  dns_ip=$(getent ahostsv4 "$DOMAIN" | awk 'NR==1 {print $1}' || true)
+  if [[ -z "$EMAIL" ]]; then
+    echo "EMAIL не задано. Коли DNS буде готовий, запусти:"
+    echo "  sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN --redirect -m you@example.com --agree-tos -n"
+  elif [[ -z "$dns_ip" || "$server_ips" != *" $dns_ip "* ]]; then
+    echo "DNS $DOMAIN вказує на ${dns_ip:-нічого}, а адреси цього сервера:$server_ips"
+    echo "Онови A-записи і потім запусти:"
+    echo "  sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN --redirect -m $EMAIL --agree-tos -n"
+  else
+    certbot --nginx -d "$DOMAIN" -d "www.$DOMAIN" --redirect -m "$EMAIL" --agree-tos -n
+  fi
 fi
 
 step "Готово"
