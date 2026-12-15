@@ -24,6 +24,8 @@ main() {
   export SITE_URL="${SITE_URL:-https://cooperandhunter.lviv.ua}"
   export BASE_PATH="${BASE_PATH:-/}"
   # source не експортує змінні, а fetch-catalog.mjs читає CH_API з оточення
+  # Останній вдалий знімок каталогу: запасний варіант, якщо API впаде під час збірки
+  export CATALOG_FALLBACK="$app_dir/catalog.last.json"
   export CH_API="${CH_API:-https://api.cooperandhunter.lviv.ua/api/v1}"
 
   mkdir -p "$web_root/releases"

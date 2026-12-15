@@ -24,6 +24,8 @@ jobs:
       # Для власного домену: SITE_URL=https://cooperandhunter.lviv.ua, BASE_PATH=/
       SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io', github.repository_owner) }}
       BASE_PATH: ${{ vars.BASE_PATH || format('/{0}', github.event.repository.name) }}
+      # Останній вдалий знімок каталогу: запасний варіант, якщо API впаде під час збірки
+      CATALOG_FALLBACK: ${{ github.workspace }}/.cache/catalog.last.json
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,6 +33,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: .cache/catalog.last.json
+          key: catalog-${{ github.run_id }}
+          restore-keys: catalog-
       - run: npm run check
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3

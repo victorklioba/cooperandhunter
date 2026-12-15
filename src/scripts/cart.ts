@@ -1,6 +1,6 @@
 import { toast } from './menu';
 
-export interface CartItem { code: number; name: string; priceUsd: number; image: string; url: string; qty: number; uah?: number; parent?: number }
+export interface CartItem { code: number; name: string; priceUsd: number; image: string; url: string; qty: number; uah?: number; parent?: number; series?: string; cat?: string }
 const KEY = 'ch-cart-v2';
 
 declare global { interface Window { CH: { base: string; api: string; rate: number } } }
@@ -42,12 +42,14 @@ export function initCart() {
     if (!btn) return;
     e.preventDefault();
     const d = btn.dataset;
+    // Звідки брати актуальну ціну в кошику (ті самі атрибути, що й для live.ts)
+    const src = btn.closest<HTMLElement>('[data-live-code]')?.dataset;
     const items = getCart();
     const add = (item: Omit<CartItem, 'qty'>) => {
       const found = items.find((i) => i.code === item.code && i.parent === item.parent);
-      if (found) { found.qty += 1; found.priceUsd = item.priceUsd; } else items.push({ ...item, qty: 1 });
+      if (found) { found.qty += 1; Object.assign(found, item); } else items.push({ ...item, qty: 1 });
     };
-    add({ code: Number(d.code), name: d.name!, priceUsd: Number(d.price), image: d.image!, url: d.url! });
+    add({ code: Number(d.code), name: d.name!, priceUsd: Number(d.price), image: d.image!, url: d.url!, series: src?.liveSeries, cat: src?.liveSeries ? undefined : src?.liveCategory });
     if (d.withInstall) {
       add({ code: 0, parent: Number(d.code), name: `Стандартний монтаж: ${d.name}`, priceUsd: 0, uah: Number(d.withInstall), image: '/img/site/install.webp', url: '/installation/' });
     }

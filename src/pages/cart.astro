@@ -29,6 +29,7 @@ import { SITE, url } from '../lib/site';
         <div class="card p-5">
           <div class="flex items-center justify-between text-ink-2"><span>Товарів</span><span data-count></span></div>
           <div class="mt-2 flex items-center justify-between text-xl font-bold text-ink"><span>Разом</span><span data-total></span></div>
+          <p class="mt-2 hidden rounded-[4px] bg-cold-50 px-3 py-2 text-xs text-cold" data-price-note role="status">Ціни в кошику оновлено до актуальних.</p>
           <p class="mt-2 text-xs text-mute">Монтаж і доставка розраховуються окремо. Онлайн-оплати немає: менеджер підтвердить замовлення телефоном.</p>
         </div>
         <form class="card space-y-4 p-5" data-order novalidate>
@@ -49,6 +50,7 @@ import { SITE, url } from '../lib/site';
   <script>
     import { getCart, saveCart, fmt, itemPrice, type CartItem } from '../scripts/cart';
     import { isBot, normalizePhone, send, setBusy } from '../scripts/forms';
+    import { fetchLive } from '../scripts/live';
 
     const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
     const base = window.CH.base;
@@ -95,6 +97,23 @@ import { SITE, url } from '../lib/site';
     });
     document.addEventListener('cart:change', render);
     render();
+    // Ціна в кошику могла застаріти з моменту додавання: звіряємо з бекендом
+    async function refreshPrices() {
+      const items = getCart();
+      const goods = items.filter((i) => i.parent == null);
+      const live = await fetchLive(goods.flatMap((i) => i.series ?? []), goods.flatMap((i) => i.cat ?? []));
+      const map = new Map(live.map((m) => [Number(m.ItemCode), Number(m.Price)]));
+      let changed = false;
+      for (const i of goods) {
+        const p = map.get(i.code);
+        if (p && p > 0 && p !== i.priceUsd) { i.priceUsd = p; changed = true; }
+      }
+      if (changed) {
+        saveCart(items);
+        $('[data-price-note]').classList.remove('hidden');
+      }
+    }
+    const fresh = refreshPrices().catch(() => {});
 
     const form = $<HTMLFormElement>('[data-order]');
     const err = $('[data-error]');
@@ -102,6 +121,7 @@ import { SITE, url } from '../lib/site';
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       err.classList.add('hidden');
+      await fresh;
       const items: CartItem[] = getCart();
       if (!items.length) return;
       const f = new FormData(form);

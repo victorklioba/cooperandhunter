@@ -99,7 +99,9 @@ step "Перша збірка (1-3 хвилини)"
 sudo -u "$APP_USER" env HOME="$APP_DIR" CONFIG="$ENV_FILE" bash "$SRC/deploy.sh"
 
 step "nginx"
-sed "s/cooperandhunter\.lviv\.ua/$DOMAIN/g" "$SRC/nginx/cooperandhunter.conf" > /etc/nginx/sites-available/cooperandhunter.conf
+# Адресу бекенду (api.cooperandhunter.lviv.ua у CSP) не чіпаємо, міняємо лише домен сайту
+sed -e 's/api\.cooperandhunter\.lviv\.ua/@CH_API_HOST@/g' -e "s/cooperandhunter\.lviv\.ua/$DOMAIN/g" -e 's/@CH_API_HOST@/api.cooperandhunter.lviv.ua/g' \
+  "$SRC/nginx/cooperandhunter.conf" > /etc/nginx/sites-available/cooperandhunter.conf
 ln -sfn /etc/nginx/sites-available/cooperandhunter.conf /etc/nginx/sites-enabled/cooperandhunter.conf
 # Стандартна сторінка "Welcome to nginx" не потрібна
 if [[ -L /etc/nginx/sites-enabled/default ]] && [[ "$(readlink -f /etc/nginx/sites-enabled/default)" == /etc/nginx/sites-available/default ]]; then
