@@ -95,6 +95,20 @@ npm-залежності проєкту (ставляться автоматич
 2. **Перший сертифікат** отримуй із сірою хмаркою (DNS only) на `@` і `www`: так Let's Encrypt напряму бачить сервер. Після `certbot` поверни помаранчеву хмарку. Подальші продовження сертифіката працюють і через проксі.
 3. Після зміни режиму SSL: **Caching → Configuration → Purge Everything**, бо Cloudflare кешує редиректи до 4 годин.
 
+**Увага: режим SSL діє на весь домен, разом з `api.cooperandhunter.lviv.ua`.** Якщо бекенд на сервері доступний лише по HTTP (порт 80), після переключення на Full (strict) Cloudflare піде до нього на порт 443, і nginx віддасть інший сайт або 404. Тоді замовлення з кошика падають з помилкою "Не вдалося надіслати замовлення", а живі ціни не оновлюються. Два виходи:
+
+- швидко: Rules → Configuration Rules → Create rule, умова `Hostname equals api.cooperandhunter.lviv.ua`, SSL: **Flexible**, Deploy. Для `api` усе працює як раніше, основний сайт лишається на Full (strict);
+- як слід: видати сертифікат і для `api`, якщо його блок є в nginx на цьому сервері: `sudo certbot --nginx -d api.cooperandhunter.lviv.ua` (без `--redirect`), потім прибрати правило.
+
+Перевірка API після будь-яких змін у Cloudflare:
+
+```bash
+curl -s -X POST https://api.cooperandhunter.lviv.ua/api/v1/getModels \
+  -H 'Content-Type: application/json' -d '{"subcategory":"Vital"}' | head -c 200
+```
+
+Має повернутись JSON з `"success":true`, а не HTML.
+
 `setup-vps.sh` сам помічає Cloudflare і наприкінці перевіряє, чи немає петлі редиректів.
 
 ## 4. Встановлення
@@ -174,17 +188,75 @@ sudo certbot --nginx -d cooperandhunter.lviv.ua -d www.cooperandhunter.lviv.ua -
 - [ ] `systemctl list-timers 'cooperandhunter-*'` показує два таймери.
 - [ ] `sudo certbot renew --dry-run` проходить без помилок.
 
-## 6. Як сайт оновлюється
+## 6. Як оновити сайт на VPS
+
+Шпаргалка (усі команди виконуються на VPS після `ssh user@IP`):
+
+| Що сталося | Що зробити |
+|---|---|
+| Зміни в коді змерджено в `main` | нічого, сайт оновиться сам за ~10 хв; щоб одразу: [6.2](#62-оновити-зараз) |
+| Треба оновити ціни й наявність | нічого, щодня о 05:00 UTC; щоб одразу: [6.2](#62-оновити-зараз) |
+| Змінилися файли в `deploy/` (nginx, systemd, скрипти) | [6.4](#64-оновити-налаштування-сервера) |
+| Змінив `/etc/cooperandhunter.env` | [6.2](#62-оновити-зараз) |
+| Робив відкат, а тепер `main` виправлено | [6.5](#65-зняти-паузу-після-відкату) |
+| Оновлення не з'явилося | [6.6](#66-якщо-оновлення-не-зявилося) |
+
+### 6.1. Автоматично
 
 | Подія | Що відбувається | Механізм |
 |---|---|---|
-| Щодня о 05:00 UTC (07:00 за Києвом взимку) | повна збірка з свіжими цінами і наявністю | `cooperandhunter-build.timer` |
+| Щодня о 05:00 UTC (07:00 за Києвом взимку) | повна збірка зі свіжими цінами і наявністю | `cooperandhunter-build.timer` |
 | Новий коміт у `main` | збірка протягом ~10 хвилин | `cooperandhunter-pull.timer` перевіряє GitHub кожні 10 хв |
-| Вручну | збірка одразу | `sudo systemctl start cooperandhunter-build` |
 
-Ціни й наявність додатково оновлюються в браузері при відкритті сторінки, тож щоденна збірка потрібна для пошуковиків і швидкого першого показу.
+Ціни й наявність додатково оновлюються в браузері при відкритті сторінки, тож щоденна збірка потрібна для пошуковиків і швидкого першого показу. Якщо API бекенду під час збірки недоступне, береться останній вдалий знімок каталогу, і сайт усе одно збирається.
 
-Якщо API бекенду під час збірки недоступне, береться знімок каталогу з репозиторію (`src/data/catalog.json`), і сайт усе одно збирається.
+### 6.2. Оновити зараз
+
+```bash
+sudo systemctl start cooperandhunter-build         # забрати main з GitHub, зібрати, опублікувати (1-3 хв)
+journalctl -u cooperandhunter-build -n 30 --no-pager   # результат: в кінці має бути "Опубліковано: ..."
+```
+
+Стежити за збіркою наживо: `journalctl -fu cooperandhunter-build` (вийти: Ctrl+C).
+
+### 6.3. Перевірити, яка версія на сайті
+
+```bash
+cat /var/www/cooperandhunter/current/.commit       # коміт, з якого зібрано сайт
+git -C /opt/cooperandhunter/src log --oneline -1 origin/main   # останній відомий коміт main
+systemctl list-timers 'cooperandhunter-*'          # коли наступні автоматичні запуски
+```
+
+Перші 7 символів коміту можна звірити з https://github.com/victorklioba/cooperandhunter/commits/main.
+
+### 6.4. Оновити налаштування сервера
+
+Код сайту і `deploy.sh` оновлюються самі, але конфіг nginx і таймери systemd лежать копіями в `/etc`. Якщо в репозиторії змінилися `deploy/nginx/`, `deploy/systemd/` або `setup-vps.sh`, запусти встановлення ще раз тією самою командою:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/victorklioba/cooperandhunter/main/deploy/setup-vps.sh \
+  | sudo DOMAIN=cooperandhunter.lviv.ua bash
+```
+
+Повторний запуск безпечний: дані і `/etc/cooperandhunter.env` не чіпає, наявний HTTPS-сертифікат підключає назад (EMAIL вдруге не потрібен), сайт перезбирає.
+
+### 6.5. Зняти паузу після відкату
+
+Після `rollback.sh` автоматичні збірки на паузі, щоб таймер не повернув зламану версію. Коли `main` виправлено:
+
+```bash
+sudo rm /var/www/cooperandhunter/HOLD
+sudo systemctl start cooperandhunter-build
+```
+
+### 6.6. Якщо оновлення не з'явилося
+
+1. Подивись лог: `journalctl -u cooperandhunter-build -u cooperandhunter-pull -n 100 --no-pager`.
+   - `Сайт закріплено на ... після відкату` означає паузу, див. [6.5](#65-зняти-паузу-після-відкату).
+   - `Інша збірка вже йде` означає, що треба зачекати 1-3 хвилини.
+   - Помилка `npm` або `astro` означає, що збірка впала, а на сайті лишилась попередня версія. Виправ код у `main`, або напиши текст помилки.
+2. Звір версію: [6.3](#63-перевірити-яка-версія-на-сайті).
+3. Онови сторінку без кешу браузера (на iPhone: приватна вкладка). Cloudflare HTML не кешує, але якщо в ньому вмикали правило "Cache Everything", зроби Caching → Configuration → Purge Everything.
 
 ## 7. Обслуговування
 
@@ -195,7 +267,7 @@ journalctl -u cooperandhunter-build -u cooperandhunter-pull -n 100 --no-pager
 # Коли наступні запуски
 systemctl list-timers 'cooperandhunter-*'
 
-# Перезібрати зараз
+# Перезібрати зараз (детальніше в розділі 6)
 sudo systemctl start cooperandhunter-build
 
 # Список версій і відкат
@@ -217,7 +289,7 @@ sudo certbot renew --dry-run
 
 Конфіг nginx віддає заголовки безпеки, зокрема HSTS і Content-Security-Policy. CSP дозволяє лише сам сайт, бекенд каталогу, Google Analytics, карту Google і YouTube. Якщо додаєш на сайт новий зовнішній сервіс (чат, піксель, віджет), допиши його домен у `Content-Security-Policy` в `deploy/nginx/cooperandhunter.conf`, інакше браузер його заблокує.
 
-Після оновлення скриптів у репозиторії (`deploy/systemd`, `deploy/nginx`) перезапусти `setup-vps.sh` або скопіюй файли вручну: таймери й nginx беруть свої копії з `/etc`. Сам `deploy.sh` оновлюється автоматично разом з кодом.
+Після оновлення скриптів у репозиторії (`deploy/systemd`, `deploy/nginx`) перезапусти `setup-vps.sh`, див. [6.4](#64-оновити-налаштування-сервера).
 
 ## 8. Налаштування (`/etc/cooperandhunter.env`)
 
@@ -244,6 +316,7 @@ Workflow `.github/workflows/deploy.yml` і далі публікує копію 
 | Симптом | Причина і рішення |
 |---|---|
 | "Забагато переспрямувань" / `ERR_TOO_MANY_REDIRECTS`, `curl -I https://домен/` дає 301 на ту саму адресу | Cloudflare у режимі SSL Flexible. Переключи SSL/TLS → Overview → Full (strict) і зроби Purge Everything (див. розділ 3). Перевіряй у приватній вкладці. |
+| Сайт працює, але кошик пише "Не вдалося надіслати замовлення", `https://api.cooperandhunter.lviv.ua/` показує інший сайт або 404 | Режим SSL Full (strict) зачепив `api`, у якого на сервері немає HTTPS. Див. "Увага" в розділі 3: Configuration Rule з SSL Flexible для `api` або сертифікат для `api`. |
 | Помилка Cloudflare 526 або 525 | Cloudflare у Full (strict), а на сервері немає дійсного сертифіката. Тимчасово сіра хмарка, `sudo certbot --nginx -d cooperandhunter.lviv.ua -d www.cooperandhunter.lviv.ua --redirect`, потім знову помаранчева. |
 | `Помилка: у /etc/nginx вже є сайт з доменом` | На сервері вже налаштований інший сайт з цим доменом (наприклад, старий). Перевір `grep -rn cooperandhunter.lviv.ua /etc/nginx`, вимкни старий конфіг або запусти з `FORCE=1`. |
 | certbot: `Timeout during connect` / `NXDOMAIN` | DNS ще не оновився або порт 80 закритий у фаєрволі хостера. Перевір `dig +short`, відкрий 80/443 у панелі хостера і повтори команду certbot. |
