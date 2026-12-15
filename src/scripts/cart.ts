@@ -3,7 +3,7 @@ import { toast } from './menu';
 export interface CartItem { code: number; name: string; priceUsd: number; image: string; url: string; qty: number; uah?: number; parent?: number; series?: string; cat?: string }
 const KEY = 'ch-cart-v2';
 
-declare global { interface Window { CH: { base: string; api: string; rate: number } } }
+declare global { interface Window { CH: { base: string; api: string; mail: string; rate: number } } }
 
 export const priceUah = (usd: number) => Math.round(usd * window.CH.rate);
 /** Ціна позиції в грн: фіксована (послуги) або з USD за курсом. */

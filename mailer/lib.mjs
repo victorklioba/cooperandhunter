@@ -1,0 +1,114 @@
+// Перевірка заявок з форм сайту і текст листа. Без мережі, щоб легко тестувати.
+
+const LIMITS = { name: 100, phone: 30, email: 120, message: 2000, products: 4000, orderId: 32 };
+
+/** Прибирає керівні символи (окрім переносу рядка в довгих полях) і обрізає пробіли. */
+function clean(v, max, multiline = false) {
+  if (v == null) return '';
+  let s = String(v);
+  s = multiline ? s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '') : s.replace(/[\u0000-\u001F\u007F]/g, ' ');
+  s = s.trim();
+  return s.length > max ? null : s;
+}
+
+export function normalizePhone(v) {
+  const digits = String(v || '').replace(/\D/g, '');
+  if (digits.length === 10 && digits.startsWith('0')) return '+38' + digits;
+  if (digits.length === 12 && digits.startsWith('380')) return '+' + digits;
+  if (digits.length >= 10 && digits.length <= 15) return '+' + digits;
+  return null;
+}
+
+const EMAIL_RE = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]{2,}$/;
+
+/**
+ * Перевіряє заявку. Повертає { ok: true, data } або { ok: false, error, status }.
+ * kind: 'order' (кошик) або 'backcall' (зворотний дзвінок).
+ */
+export function validate(kind, body, { minFillMs = 2500 } = {}) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, status: 400, error: 'bad_body' };
+  // Пастка для ботів: приховане поле має бути порожнім, а форму не заповнюють швидше за 2.5 с
+  if (body.website) return { ok: false, status: 400, error: 'spam' };
+  const elapsed = Number(body.elapsed);
+  if (!Number.isFinite(elapsed) || elapsed < minFillMs) return { ok: false, status: 400, error: 'too_fast' };
+
+  const name = clean(body.name, LIMITS.name);
+  const phone = normalizePhone(clean(body.phone, LIMITS.phone));
+  let email = clean(body.email, LIMITS.email);
+  if (email === '-') email = '';
+  if (!name) return { ok: false, status: 400, error: 'name' };
+  if (!phone) return { ok: false, status: 400, error: 'phone' };
+  if (email === null || (email && !EMAIL_RE.test(email))) return { ok: false, status: 400, error: 'email' };
+  const message = clean(body.message, LIMITS.message, true);
+  if (message === null) return { ok: false, status: 400, error: 'message' };
+
+  if (kind === 'backcall') {
+    if (!message) return { ok: false, status: 400, error: 'message' };
+    return { ok: true, data: { name, phone, email, message } };
+  }
+
+  if (kind === 'order') {
+    const orderId = clean(body.orderId, LIMITS.orderId);
+    if (!orderId || !/^[\w-]+$/.test(orderId)) return { ok: false, status: 400, error: 'orderId' };
+    const items = Array.isArray(body.items) ? body.items : null;
+    if (!items || !items.length || items.length > 50) return { ok: false, status: 400, error: 'items' };
+    const list = [];
+    for (const it of items) {
+      const title = clean(it?.name, 300);
+      const qty = Number(it?.qty);
+      const price = Number(it?.price ?? 0);
+      const code = clean(it?.code ?? '', 40);
+      if (!title || code === null || !Number.isInteger(qty) || qty < 1 || qty > 999 || !Number.isFinite(price) || price < 0) {
+        return { ok: false, status: 400, error: 'items' };
+      }
+      list.push({ name: title, qty, price: Math.round(price), code });
+    }
+    if (list.map((i) => i.name).join('').length > LIMITS.products) return { ok: false, status: 400, error: 'items' };
+    return { ok: true, data: { orderId, name, phone, email, message, items: list } };
+  }
+  return { ok: false, status: 404, error: 'kind' };
+}
+
+const fmt = (n) => new Intl.NumberFormat('uk-UA').format(n).replace(/ /g, ' ') + ' грн';
+
+/** Тема і текст листа для менеджера. label: позначка сайту, наприклад "[Сайт: Тернопіль]". */
+export function compose(kind, d, { label = '', site = '' } = {}) {
+  const pre = label ? `${label} ` : '';
+  const lines = [];
+  let subject;
+  if (kind === 'order') {
+    subject = `${pre}Нове замовлення №${d.orderId}`;
+    const total = d.items.reduce((s, i) => s + i.price * i.qty, 0);
+    lines.push(`Нове замовлення №${d.orderId}`, '');
+    d.items.forEach((i, n) => {
+      lines.push(`${n + 1}. ${i.name}${i.code ? ` (код ${i.code})` : ''}`);
+      lines.push(`   ${i.qty} шт. × ${i.price ? fmt(i.price) : 'ціну уточнити'} = ${i.price ? fmt(i.price * i.qty) : '-'}`);
+    });
+    lines.push('', `Разом: ${fmt(total)}`);
+  } else {
+    subject = `${pre}Запит на дзвінок: ${d.name}`;
+    lines.push('Запит на зворотний дзвінок');
+  }
+  lines.push('', `Ім'я: ${d.name}`, `Телефон: ${d.phone}`, `Email: ${d.email || '-'}`);
+  if (d.message) lines.push('', kind === 'order' ? 'Коментар:' : 'Повідомлення:', d.message);
+  if (label && !(d.message || '').includes(label)) lines.push('', label);
+  if (site) lines.push('', `Надіслано з ${site}`);
+  return { subject, text: lines.join('\n') + '\n' };
+}
+
+/** Обмеження частоти: не більше max заявок за windowMs з однієї IP і maxTotal від усіх разом. */
+export function rateLimiter({ max = 5, windowMs = 10 * 60_000, maxTotal = 60, totalWindowMs = 60 * 60_000, now = () => Date.now() } = {}) {
+  const hits = new Map();
+  let total = [];
+  return function allow(ip) {
+    const t = now();
+    total = total.filter((x) => t - x < totalWindowMs);
+    const mine = (hits.get(ip) || []).filter((x) => t - x < windowMs);
+    if (mine.length >= max || total.length >= maxTotal) { hits.set(ip, mine); return false; }
+    mine.push(t);
+    total.push(t);
+    hits.set(ip, mine);
+    if (hits.size > 10_000) for (const [k, v] of hits) if (!v.some((x) => t - x < windowMs)) hits.delete(k);
+    return true;
+  };
+}

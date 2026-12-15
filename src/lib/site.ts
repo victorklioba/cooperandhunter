@@ -1,4 +1,4 @@
-import { RATE } from '../data/config.mjs';
+import { MAIL, RATE } from '../data/config.mjs';
 
 export const SITE = {
   name: 'Cooper&Hunter Львів',
@@ -22,6 +22,7 @@ export const SITE = {
   facebook: 'https://www.facebook.com/ecost.lv',
   globalNews: 'https://cooperandhunter.com/en/news/',
   api: 'https://api.cooperandhunter.lviv.ua/api/v1',
+  mail: MAIL,
   rate: RATE,
   gaId: 'G-PV1BBVV1MN',
 };

@@ -1,0 +1,126 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { SMTPServer } from 'smtp-server';
+import { createServer, loadConfig } from '../server.mjs';
+import { validate, compose, rateLimiter } from '../lib.mjs';
+
+const inbox = [];
+let smtp, app, base;
+
+before(async () => {
+  smtp = new SMTPServer({
+    authOptional: true,
+    disabledCommands: ['STARTTLS'],
+    onAuth: (a, s, cb) => (a.username === 'shop' && a.password === 'secret' ? cb(null, { user: 'shop' }) : cb(new Error('bad auth'))),
+    onData(stream, session, cb) {
+      let raw = '';
+      stream.on('data', (d) => (raw += d));
+      stream.on('end', () => { inbox.push({ raw, to: session.envelope.rcptTo.map((r) => r.address), from: session.envelope.mailFrom.address }); cb(); });
+    },
+  });
+  await new Promise((r) => smtp.listen(0, '127.0.0.1', r));
+  const c = loadConfig({
+    SMTP_HOST: '127.0.0.1', SMTP_PORT: String(smtp.server.address().port), SMTP_SECURE: 'false',
+    SMTP_USER: 'shop', SMTP_PASS: 'secret',
+    MAIL_FROM: 'Сайт <site@example.com>', MAIL_TO: 'manager@example.com',
+    SITE_URL: 'https://shop.example', ALLOWED_ORIGINS: 'https://victorklioba.github.io', SITE_LABEL: '',
+    RATE_MAX: '3',
+  });
+  c.smtp.ignoreTLS = true;
+  app = createServer(c);
+  await new Promise((r) => app.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${app.address().port}`;
+});
+after(() => { app.close(); smtp.close(); });
+
+const post = (kind, body, { origin = 'https://shop.example', ip = '1.1.1.1' } = {}) =>
+  fetch(`${base}/api/mail/${kind}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, 'X-Real-IP': ip }, body: JSON.stringify(body) });
+
+const order = { orderId: 'a1b2c3', name: 'Олена', phone: '067 123 45 67', email: 'olena@example.com', message: 'Подзвоніть після 18', elapsed: 9000,
+  items: [{ name: 'Кондиціонер CH-S09', code: '4512', qty: 2, price: 21000 }, { name: 'Монтаж', code: '', qty: 1, price: 8500 }] };
+
+test('замовлення доходить листом з усіма даними', async () => {
+  const r = await post('order', order);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { success: true });
+  const m = inbox.at(-1);
+  assert.deepEqual(m.to, ['manager@example.com']);
+  assert.equal(m.from, 'site@example.com');
+  const raw = Buffer.from(m.raw).toString();
+  assert.match(raw, /Reply-To: olena@example.com/);
+  assert.match(raw, /Subject: =\?UTF-8\?/);
+});
+
+test('текст листа', () => {
+  const v = validate('order', order);
+  const { subject, text } = compose('order', v.data, { label: '[Сайт: Тернопіль]' });
+  assert.equal(subject, '[Сайт: Тернопіль] Нове замовлення №a1b2c3');
+  assert.match(text, /1\. Кондиціонер CH-S09 \(код 4512\)/);
+  assert.match(text, /2 шт\. × 21 000 грн = 42 000 грн/);
+  assert.match(text, /Разом: 50 500 грн/);
+  assert.match(text, /Телефон: \+380671234567/);
+  assert.doesNotMatch(text, /[–—]/);
+});
+
+test('зворотний дзвінок', async () => {
+  const r = await post('backcall', { name: 'Іван', phone: '+380 98 109 49 39', email: '-', message: 'Потрібна консультація', elapsed: 5000 }, { origin: 'https://victorklioba.github.io', ip: '2.2.2.2' });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('access-control-allow-origin'), 'https://victorklioba.github.io');
+  assert.match(inbox.at(-1).raw, /Content-Type: text\/plain/);
+  assert.doesNotMatch(inbox.at(-1).raw, /^Reply-To:/m);
+});
+
+test('чужий сайт, бот і сміття відхиляються', async () => {
+  const n = inbox.length;
+  assert.equal((await post('order', order, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await post('order', { ...order, website: 'http://spam' })).status, 400);
+  assert.equal((await post('order', { ...order, elapsed: 100 })).status, 400);
+  assert.equal((await post('order', { ...order, phone: '123' })).status, 400);
+  assert.equal((await post('order', { ...order, items: [] })).status, 400);
+  assert.equal((await post('order', { ...order, name: 'x'.repeat(500) })).status, 400);
+  assert.equal((await post('backcall', { ...order, message: '' })).status, 400);
+  assert.equal((await post('other', order)).status, 404);
+  const big = await fetch(`${base}/api/mail/order`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://shop.example' }, body: 'x'.repeat(40000) }).catch(() => ({ status: 413 }));
+  assert.equal(big.status, 413);
+  assert.equal(inbox.length, n);
+});
+
+test('заголовки не можна підмінити через ім\'я', async () => {
+  const r = await post('backcall', { name: 'A\r\nBcc: victim@example.com', phone: '0671234567', message: 'hi', elapsed: 5000 }, { ip: '3.3.3.3' });
+  assert.equal(r.status, 200);
+  const raw = inbox.at(-1).raw;
+  assert.doesNotMatch(raw, /^Bcc:/m);
+  assert.deepEqual(inbox.at(-1).to, ['manager@example.com']);
+});
+
+test('ліміт частоти з однієї IP', async () => {
+  const ip = '9.9.9.9';
+  const codes = [];
+  for (let i = 0; i < 4; i++) codes.push((await post('backcall', { name: 'Б', phone: '0671234567', message: 'тест', elapsed: 5000 }, { ip })).status);
+  assert.deepEqual(codes, [200, 200, 200, 429]);
+});
+
+test('ліміт для всіх разом', () => {
+  let t = 0;
+  const allow = rateLimiter({ max: 100, maxTotal: 2, now: () => t });
+  assert.equal(allow('a'), true);
+  assert.equal(allow('b'), true);
+  assert.equal(allow('c'), false);
+  t += 61 * 60_000;
+  assert.equal(allow('c'), true);
+});
+
+test('preflight і health', async () => {
+  const o = await fetch(`${base}/api/mail/order`, { method: 'OPTIONS', headers: { Origin: 'https://victorklioba.github.io' } });
+  assert.equal(o.status, 204);
+  const h = await (await fetch(`${base}/api/mail/health`)).json();
+  assert.deepEqual(h, { ok: true, configured: true });
+});
+
+test('без SMTP відповідає 503', async () => {
+  const s = createServer(loadConfig({ SITE_URL: 'https://shop.example' }));
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  const r = await fetch(`http://127.0.0.1:${s.address().port}/api/mail/backcall`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://shop.example' }, body: '{}' });
+  assert.equal(r.status, 503);
+  s.close();
+});

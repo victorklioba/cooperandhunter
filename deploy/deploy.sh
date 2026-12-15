@@ -27,6 +27,8 @@ main() {
   # Останній вдалий знімок каталогу: запасний варіант, якщо API впаде під час збірки
   export CATALOG_FALLBACK="$app_dir/catalog.last.json"
   export CH_API="${CH_API:-https://api.cooperandhunter.lviv.ua/api/v1}"
+  # Форми шлють заявки на поштовий сервіс на цьому ж сервері (mailer/, nginx /api/mail/)
+  export MAIL_ENDPOINT="${MAIL_ENDPOINT:-/api/mail}"
 
   mkdir -p "$web_root/releases"
 
@@ -62,6 +64,8 @@ main() {
   git reset --hard --quiet "$new"
   git clean -fdq -e node_modules
 
+  install_mailer "$src" "$app_dir"
+
   npm ci --no-audit --no-fund --loglevel=error
   npm run build
 
@@ -80,6 +84,32 @@ main() {
   find "$web_root/releases" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' \
     | sort -r | tail -n +"$((keep + 1))" \
     | while read -r old; do rm -rf "${web_root:?}/releases/$old"; done
+}
+
+# Поштовий сервіс живе окремо від робочої копії ($app_dir/mailer), бо git clean її чистить.
+# Оновлюється лише коли змінилась папка mailer/; після запису $app_dir/mailer.version
+# systemd (cooperandhunter-mailer-restart.path) перезапускає сервіс. Помилка тут не зупиняє збірку сайту.
+install_mailer() {
+  local src="$1" app_dir="$2"
+  [[ -d "$src/mailer" ]] || return 0
+  local version dst="$app_dir/mailer" tmp="$app_dir/mailer.tmp"
+  version="$(git -C "$src" rev-parse HEAD:mailer)"
+  if [[ "$(cat "$app_dir/mailer.version" 2>/dev/null)" == "$version" && -d "$dst/node_modules" ]]; then
+    return 0
+  fi
+  echo "Оновлюю поштовий сервіс (${version:0:7})"
+  rm -rf "$tmp"
+  cp -a "$src/mailer" "$tmp"
+  if ! (cd "$tmp" && npm ci --omit=dev --no-audit --no-fund --loglevel=error); then
+    echo "Увага: не вдалося встановити залежності пошти, лишаю попередню версію." >&2
+    rm -rf "$tmp"
+    return 0
+  fi
+  rm -rf "$dst.old"
+  if [[ -d "$dst" ]]; then mv "$dst" "$dst.old"; fi
+  mv "$tmp" "$dst"
+  rm -rf "$dst.old"
+  echo "$version" > "$app_dir/mailer.version"
 }
 
 # Уся логіка у функції: bash прочитає файл повністю до того,
