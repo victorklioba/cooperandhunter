@@ -86,7 +86,7 @@ function seerFor(specs: Spec[]): string | null {
 }
 
 const PDFS = new Set([
-  'Airdryers', 'Arctic', 'CH-D005WD8-12LD', 'CH-D90FP', 'Cassette', 'Consol', 'Daytona', 'Duct', 'Majesty',
+  'Airdryers', 'Arctic', 'Arctic Plus', 'CH-D005WD8-12LD', 'CH-D90FP', 'Cassette', 'Consol', 'Daytona', 'Duct', 'Majesty',
   'Nature', 'Supreme Continental', 'Supreme', 'UNITERM', 'VIP', 'Veritas', 'Vital', 'floortoceling', 'СH-D014WD8-30LD',
 ]);
 
