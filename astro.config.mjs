@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { readdirSync, readFileSync } from 'node:fs';
+import { ARTICLES_CANONICAL } from './src/data/config.mjs';
 
 // SITE_URL і BASE_PATH задаються у GitHub Actions.
 // Для github.io: SITE_URL=https://victorklioba.github.io BASE_PATH=/cooperandhunter
@@ -25,7 +26,9 @@ export default defineConfig({
   base,
   trailingSlash: 'always',
   integrations: [sitemap({
-    filter: (page) => !page.includes('/cart/') && !page.includes('/catalog/Wall_Conditioners') && !page.includes('/404'),
+    filter: (page) => !page.includes('/cart/') && !page.includes('/catalog/Wall_Conditioners') && !page.includes('/404')
+      // копії статей з canonical на інший сайт у sitemap не потрапляють
+      && !(ARTICLES_CANONICAL && /\/articles\/[^/]+\/$/.test(page)),
     serialize(item) {
       const m = item.url.match(/\/articles\/([^/]+)\/$/);
       if (m && articleDates.has(m[1])) item.lastmod = new Date(articleDates.get(m[1])).toISOString();
