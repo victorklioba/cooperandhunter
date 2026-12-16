@@ -33,6 +33,7 @@ export const categories = [
       { api: 'Vital', slug: 'vital', title: 'Vital Inverter NG', pdf: 'Vital' },
       { api: 'Veritas', slug: 'veritas', title: 'Veritas NG', pdf: 'Veritas' },
       { api: 'Arctic', slug: 'arctic', title: 'Arctic NG Inverter', pdf: 'Arctic' },
+      { api: 'Arctic Plus', slug: 'arctic-plus', title: 'Arctic Plus Inverter Wi-Fi', pdf: 'Arctic Plus' },
       { api: 'Daytona', slug: 'daytona', title: 'Daytona Inverter', pdf: 'Daytona' },
       { api: 'Supreme Continental', slug: 'supreme-continental', title: 'Supreme Continental Inverter', pdf: 'Supreme Continental' },
       { api: 'Majesty', slug: 'majesty', title: 'Majesty', pdf: 'Majesty' },
