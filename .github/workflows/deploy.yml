@@ -38,7 +38,7 @@ jobs:
         working-directory: admin
         run: npm ci --no-audit --no-fund && npm test
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
