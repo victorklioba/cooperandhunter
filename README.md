@@ -9,7 +9,7 @@
 ## Що змінилося порівняно зі старим сайтом
 
 - Кожна сторінка (146 шт.) генерується як готовий HTML: пошуковики бачать весь контент, а не порожній `<div id="root">`.
-- Повний `sitemap-index.xml` (усі категорії, серії і моделі), `robots.txt`, `llms.txt`, canonical, Open Graph з JPG-прев'ю, JSON-LD (Product, BreadcrumbList, HVACBusiness, FAQPage, Article).
+- Повний `sitemap-index.xml` (усі категорії, серії і моделі), `robots.txt`, `llms.txt`, canonical, Open Graph з JPG-прев'ю, JSON-LD (Product, BreadcrumbList, HVACBusiness, FAQPage, BlogPosting). Статті в `src/content/articles/*.md` з RSS, як додати нову: [docs/ARTICLES.md](docs/ARTICLES.md).
 - Адаптивний дизайн: мобільне меню, нижня панель дій (Каталог, Подзвонити, Кошик), без горизонтального скролу.
 - Ціни й наявність з `src/data/catalog.json` (кондиціонери) і `src/data/heat-pumps.json` (теплові насоси), курс і монтаж з `src/data/settings.json`; усе це редагує адмінка `admin/` ([docs/ADMIN.md](docs/ADMIN.md)). Кошик звіряє збережені ціни з `/prices.json`.
 - Кошик з кількістю товарів (localStorage). Замовлення і форма зворотного зв'язку надсилаються листом через SMTP сервісом `mailer/` на VPS ([docs/MAIL.md](docs/MAIL.md)).

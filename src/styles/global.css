@@ -70,6 +70,11 @@
   & ul > li::before { content: ""; @apply absolute top-[0.55em] left-1 h-2.5 w-2.5 rounded-full border-2 border-cold; }
   & strong { @apply font-semibold text-ink; }
   & img { @apply my-8 rounded-[14px]; }
+  & ol { @apply my-5 list-decimal space-y-2 pl-6; }
+  & table { @apply my-6 w-full border-collapse overflow-hidden rounded-[14px] text-left text-[15px]; }
+  & th { @apply border-b border-line bg-paper-2 px-3 py-2.5 text-[13px] font-medium text-mute; }
+  & td { @apply border-b border-line px-3 py-2.5; }
+  & .not-prose ol { @apply my-0; }
 }
 
 @utility thermo { background: linear-gradient(90deg, #1d4fa0 0%, #5b8ad6 35%, #e9edf3 50%, #f19a7a 65%, #e3262d 100%); }

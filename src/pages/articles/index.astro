@@ -1,17 +1,31 @@
 ---
+import { getCollection } from 'astro:content';
 import Page from '../../layouts/Page.astro';
-import { url } from '../../lib/site';
-const articles = [
-  { href: '/articles/invertorni-kondytsionery/', title: 'Інверторні кондиціонери: переваги та причини популярності', text: 'Що таке інвертор, скільки він економить, які серії гріють до -30 °C і як підібрати потужність.', img: '/img/site/interior.webp' },
-];
+import { SITE, url } from '../../lib/site';
+
+const articles = (await getCollection('articles', (a) => !a.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
+const fmt = (d: Date) => d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: `Поради від ${SITE.name}`,
+  url: new URL(url('/articles/'), Astro.site).href,
+  inLanguage: 'uk',
+  blogPost: articles.map((a) => ({ '@type': 'BlogPosting', headline: a.data.title, url: new URL(url(`/articles/${a.id}/`), Astro.site).href, datePublished: a.data.date.toISOString().slice(0, 10) })),
+};
 ---
-<Page title="Статті про кондиціонери Cooper&Hunter" h1="Статті" crumb="Статті" description="Корисні статті про вибір, монтаж і експлуатацію кондиціонерів Cooper&Hunter.">
+<Page title="Поради і статті про кондиціонери та теплові насоси" h1="Поради і статті" crumb="Статті" description="Практичні поради про вибір, монтаж, обслуговування кондиціонерів і теплових насосів Cooper&Hunter: як обрати потужність, як гріти взимку, коли чистити." lead="Пишемо з досвіду монтажу і сервісу: як обрати техніку, встановити її і користуватися так, щоб вона служила довго і не з'їдала зайву електроенергію." jsonLd={ld}>
   <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    {articles.map((a) => (
-      <a href={url(a.href)} class="card group overflow-hidden transition-colors hover:border-ink">
-        <img src={url(a.img)} alt="" loading="lazy" class="aspect-[16/10] w-full object-cover" />
-        <div class="p-5"><h2 class="text-lg font-bold text-ink group-hover:text-cold">{a.title}</h2><p class="mt-2 text-sm text-ink-2">{a.text}</p></div>
+    {articles.map((a, i) => (
+      <a href={url(`/articles/${a.id}/`)} class="card group overflow-hidden transition-colors hover:border-ink">
+        <img src={url(a.data.image)} alt="" loading={i < 3 ? 'eager' : 'lazy'} width="600" height="375" class="aspect-[16/10] w-full object-cover" />
+        <div class="p-5">
+          <p class="text-[13px] text-mute"><time datetime={a.data.date.toISOString().slice(0, 10)}>{fmt(a.data.date)}</time></p>
+          <h2 class="mt-1 text-lg font-bold text-ink group-hover:text-cold">{a.data.title}</h2>
+          <p class="mt-2 text-sm text-ink-2">{a.data.excerpt}</p>
+        </div>
       </a>
     ))}
   </div>
+  <p class="mt-8 text-[14px] text-mute">Нові статті можна читати через <a href={url('/articles/rss.xml')} class="text-cold hover:underline">RSS</a>.</p>
 </Page>

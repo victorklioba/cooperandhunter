@@ -114,8 +114,19 @@ lines.push('', '## Покупцям', '',
   `- [Монтаж кондиціонерів](${abs('/installation/')}): що входить у стандартний монтаж і що оплачується окремо`,
   `- [Гарантія і сервіс](${abs('/warranty/')}): сервісний центр, чистка, ремонт, розширена гарантія`,
   `- [Контакти](${abs('/contacts/')}): адреса, телефони, карта`,
-  `- [Інверторні кондиціонери](${abs('/articles/invertorni-kondytsionery/')}): переваги і як обрати`,
-  '', '## Часті питання', '');
+  '', '## Поради і статті', '');
+// Статті з src/content/articles (frontmatter title і description), найновіші першими
+const { readdir } = await import('node:fs/promises');
+const artDir = new URL('../src/content/articles/', import.meta.url);
+const arts = [];
+for (const f of (await readdir(artDir)).filter((x) => x.endsWith('.md'))) {
+  const fm = (await readFile(new URL(f, artDir), 'utf8')).split('---')[1] || '';
+  if (/^draft:\s*true/m.test(fm)) continue;
+  const get = (k) => fm.match(new RegExp(`^${k}:\\s*['"]?(.*?)['"]?\\s*$`, 'm'))?.[1] || '';
+  arts.push({ slug: f.replace(/\.md$/, ''), title: get('title'), description: get('description'), date: get('date') });
+}
+for (const a of arts.sort((x, y) => y.date.localeCompare(x.date))) lines.push(`- [${a.title}](${abs(`/articles/${a.slug}/`)}): ${a.description}`);
+lines.push('', '## Часті питання', '');
 for (const f of faq) lines.push(`### ${f.q}`, '', f.a, '');
 lines.push('## Optional', '', `- [Повна карта сайту](${abs('/sitemap-index.xml')})`, `- [Каталог 2025, PDF](${abs('/docs/cooper-hunter-catalog-2025.pdf')})`, '');
 await writeFile(join(dist, 'llms.txt'), lines.join('\n'));

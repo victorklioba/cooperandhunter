@@ -7,6 +7,9 @@ import { faqLd } from '../data/faq.mjs';
 import { INSTALL_PRICE_TEXT } from '../data/install.mjs';
 import { categories, products, byPrice } from '../lib/catalog';
 import { SITE, url, formatUah, isAccessory, modelsLabel } from '../lib/site';
+import { getCollection } from 'astro:content';
+
+const latest = (await getCollection('articles', (a) => !a.data.draft)).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
 
 const wall = categories.find((c) => c.slug === 'nastinni-kondytsionery')!;
 const popular = ['vital', 'veritas', 'arctic', 'daytona', 'supreme-continental', 'supreme', 'vip', 'majesty']
@@ -167,6 +170,24 @@ const sizing = [
     </div>
     <p class="mt-3 text-[14px] text-mute">Сонячна сторона, останній поверх або багато техніки в кімнаті: беріть модель на крок потужнішу. Точно порадимо за телефоном <a href={`tel:${SITE.phones[0].tel}`} class="font-medium text-cold">{SITE.phones[0].label}</a>.</p>
   </section>
+
+  <!-- Поради -->
+  {latest.length > 0 && (
+    <section class="container-x pt-12">
+      <div class="flex items-end justify-between gap-4">
+        <h2 class="text-2xl font-bold sm:text-3xl">Корисні поради</h2>
+        <a href={url('/articles/')} class="shrink-0 text-[15px] font-medium text-cold hover:underline">Усі статті</a>
+      </div>
+      <div class="mt-5 grid gap-4 sm:grid-cols-3">
+        {latest.map((a) => (
+          <a href={url(`/articles/${a.id}/`)} class="card group overflow-hidden transition-colors hover:border-ink">
+            <img src={url(a.data.image)} alt="" loading="lazy" width="600" height="375" class="aspect-[16/10] w-full object-cover" />
+            <div class="p-4"><h3 class="font-semibold text-ink group-hover:text-cold">{a.data.title}</h3><p class="mt-1.5 text-[14px] text-ink-2">{a.data.excerpt}</p></div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
 
   <Faq />
 
