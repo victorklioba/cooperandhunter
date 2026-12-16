@@ -34,7 +34,9 @@ const DUMMY = hashPassword('dummy-password-for-timing');
 export function createAuth({ users, ttlMs = 12 * 3600_000, now = () => Date.now() }) {
   const sessions = new Map();
   const attempts = new Map(); // ip -> [часи невдалих спроб]
+  const trusted = new Map(); // ip -> час останнього успішного входу
   const WINDOW = 15 * 60_000;
+  const TRUST_MS = 30 * 24 * 3600_000;
   const MAX_PER_IP = 10;
   const MAX_TOTAL = 50;
   let total = [];
@@ -42,12 +44,20 @@ export function createAuth({ users, ttlMs = 12 * 3600_000, now = () => Date.now(
   const prune = (list) => list.filter((t) => now() - t < WINDOW);
 
   return {
-    /** Чи можна з цієї IP пробувати вхід (ліміт невдалих спроб за 15 хв) */
+    /**
+     * Чи можна з цієї IP пробувати вхід: не більше 10 невдалих спроб за 15 хв з IP і 50 загалом.
+     * Загальний ліміт не діє на IP, з якої за останні 30 днів уже входили: перебір паролів
+     * з багатьох адрес не закриє адмінку для своїх.
+     */
     allowed(ip) {
       total = prune(total);
       const list = prune(attempts.get(ip) || []);
-      attempts.set(ip, list);
-      return list.length < MAX_PER_IP && total.length < MAX_TOTAL;
+      if (list.length) attempts.set(ip, list);
+      else attempts.delete(ip);
+      if (list.length >= MAX_PER_IP) return false;
+      const t = trusted.get(ip);
+      if (t !== undefined && now() - t < TRUST_MS) return true;
+      return total.length < MAX_TOTAL;
     },
     login(login, password, ip) {
       const key = String(login || '').trim().toLowerCase();
@@ -59,6 +69,9 @@ export function createAuth({ users, ttlMs = 12 * 3600_000, now = () => Date.now(
         return null;
       }
       attempts.delete(ip);
+      trusted.set(ip, now());
+      // Прострочені сесії прибираємо, щоб пам'ять не росла
+      for (const [k, v] of sessions) if (v.exp < now()) sessions.delete(k);
       const token = randomBytes(32).toString('base64url');
       sessions.set(token, { user: key, exp: now() + ttlMs });
       return token;

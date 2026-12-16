@@ -1,5 +1,6 @@
 // Статті і поради: один файл .md на статтю в src/content/articles/ (як додати нову: docs/ARTICLES.md).
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
 
 const articles = defineCollection({

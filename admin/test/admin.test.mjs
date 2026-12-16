@@ -125,6 +125,20 @@ test('паролі і сесії', () => {
   assert.equal(auth.allowed('3.3.3.3'), true);
 });
 
+test('перебір паролів з багатьох IP не закриває вхід для своєї IP', () => {
+  const users = parseUsers(`viktor:${hashPassword('very-long-password')}`);
+  let now = 0;
+  const auth = createAuth({ users, now: () => now });
+  assert.ok(auth.login('viktor', 'very-long-password', '1.1.1.1'));
+  for (let ip = 0; ip < 60; ip++) auth.login('viktor', 'wrong', `10.0.0.${ip}`);
+  assert.equal(auth.allowed('9.9.9.9'), false, 'загальний ліміт для нових IP');
+  assert.equal(auth.allowed('1.1.1.1'), true, 'IP, з якої вже входили, пускає');
+  for (let i = 0; i < 10; i++) auth.login('viktor', 'wrong', '1.1.1.1');
+  assert.equal(auth.allowed('1.1.1.1'), false, 'ліміт на свою IP лишається');
+  now = 16 * 60_000;
+  assert.equal(auth.allowed('9.9.9.9'), true, 'через 15 хв знову можна');
+});
+
 /** GitHub у пам'яті: репозиторій = мапа файлів + історія комітів. */
 function fakeGitHub(repos, { conflictOnce = false } = {}) {
   const commits = [];

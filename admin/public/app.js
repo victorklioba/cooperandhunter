@@ -293,6 +293,35 @@ function readFile(file) {
   });
 }
 
+const PHOTO_MAX_PX = 2000;
+const RAW_OK = /^image\/(jpeg|png|webp)$/;
+
+/**
+ * Фото для збереження: браузер сам зменшує його до 2000 px і перекодовує в JPEG.
+ * Так проходять і HEIC з iPhone (сервер HEIC не читає: у sharp немає декодера HEVC), і великі фото.
+ * Якщо браузер файл не відкрив, JPG/PNG/WEBP до 8 МБ передаються як є.
+ */
+async function prepareImage(file) {
+  let bmp = null;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { /* браузер не знає формат */ }
+  if (bmp) {
+    const k = Math.min(1, PHOTO_MAX_PX / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bmp.width * k));
+    canvas.height = Math.max(1, Math.round(bmp.height * k));
+    const ctx = canvas.getContext('2d');
+    // Прозорий PNG на білому тлі, як на сайті
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close?.();
+    return canvas.toDataURL('image/jpeg', 0.9);
+  }
+  if (!RAW_OK.test(file.type)) throw new Error('Цей браузер не відкриває такий формат фото. Збережи фото як JPG і спробуй ще раз.');
+  if (file.size > 8 * 1024 * 1024) throw new Error('Фото завелике (до 8 МБ).');
+  return readFile(file);
+}
+
 function openProduct(code) {
   const creating = code == null;
   const cats = state.data.categories;
@@ -394,15 +423,19 @@ function openProduct(code) {
     h('div', { class: 'field' }, h('span', {}, 'Фото'),
       h('div', { class: 'photo' }, img,
         h('div', {},
-          h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/heic', onchange: async (e) => {
+          h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/heic,image/heif', onchange: async (e) => {
             const file = e.target.files[0];
             if (!file) return;
-            if (file.size > 8 * 1024 * 1024) { err.textContent = 'Фото завелике (до 8 МБ).'; err.classList.remove('hidden'); return; }
-            const dataUrl = await readFile(file);
+            if (file.size > 40 * 1024 * 1024) { err.textContent = 'Фото завелике (до 40 МБ).'; err.classList.remove('hidden'); return; }
+            let dataUrl;
+            try { dataUrl = await prepareImage(file); } catch (x) {
+              err.textContent = x.message; err.classList.remove('hidden'); e.target.value = ''; return;
+            }
+            err.classList.add('hidden');
             upload = { id: `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, dataUrl };
             img.src = dataUrl;
           } }),
-          h('p', { class: 'hint' }, 'JPG, PNG, WEBP або HEIC до 8 МБ. Найкраще на білому тлі, квадратне.')))),
+          h('p', { class: 'hint' }, 'JPG, PNG, WEBP або HEIC з iPhone. Найкраще на білому тлі, квадратне.')))),
     h('label', { class: 'field' }, h('span', {}, 'Характеристики'),
       h('textarea', { class: 'input', name: 'description', value: p.description, placeholder: 'Тип фреону (холодоагент): R32;\nРозмір приміщення, м²: 25;\nКлас енергоефективності SEER: 6.1 (A++);' }),
       h('span', { class: 'hint' }, 'Кожна з нового рядка у форматі «Назва: значення;». Площа, SEER і температура обігріву потрапляють у фільтри сайту.')),
