@@ -1,0 +1,74 @@
+// Вхід в адмінку: користувачі з паролями (хеш scrypt) з оточення, сесії в пам'яті сервісу.
+import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
+
+const KEYLEN = 32;
+const SCRYPT = { N: 16384, r: 8, p: 1 };
+
+/** Хеш пароля у форматі s1.<сіль>.<хеш> (base64url), для ADMIN_USERS. */
+export function hashPassword(password, salt = randomBytes(16)) {
+  return `s1.${salt.toString('base64url')}.${scryptSync(password, salt, KEYLEN, SCRYPT).toString('base64url')}`;
+}
+
+export function verifyPassword(password, stored) {
+  const [v, salt, hash] = String(stored || '').split('.');
+  if (v !== 's1' || !salt || !hash) return false;
+  const expected = Buffer.from(hash, 'base64url');
+  const actual = scryptSync(String(password), Buffer.from(salt, 'base64url'), KEYLEN, SCRYPT);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+/** ADMIN_USERS="viktor:s1.xxx.yyy,anna:s1.zzz.www" -> Map */
+export function parseUsers(s) {
+  const users = new Map();
+  for (const part of String(s || '').split(',').map((x) => x.trim()).filter(Boolean)) {
+    const i = part.indexOf(':');
+    const login = part.slice(0, i).trim().toLowerCase();
+    if (i > 0 && /^[a-z0-9._-]{2,32}$/.test(login)) users.set(login, part.slice(i + 1).trim());
+  }
+  return users;
+}
+
+// Хеш для порівняння, коли користувача немає: час відповіді однаковий, логіни не вгадати
+const DUMMY = hashPassword('dummy-password-for-timing');
+
+export function createAuth({ users, ttlMs = 12 * 3600_000, now = () => Date.now() }) {
+  const sessions = new Map();
+  const attempts = new Map(); // ip -> [часи невдалих спроб]
+  const WINDOW = 15 * 60_000;
+  const MAX_PER_IP = 10;
+  const MAX_TOTAL = 50;
+  let total = [];
+
+  const prune = (list) => list.filter((t) => now() - t < WINDOW);
+
+  return {
+    /** Чи можна з цієї IP пробувати вхід (ліміт невдалих спроб за 15 хв) */
+    allowed(ip) {
+      total = prune(total);
+      const list = prune(attempts.get(ip) || []);
+      attempts.set(ip, list);
+      return list.length < MAX_PER_IP && total.length < MAX_TOTAL;
+    },
+    login(login, password, ip) {
+      const key = String(login || '').trim().toLowerCase();
+      const stored = users.get(key);
+      const ok = verifyPassword(password, stored ?? DUMMY) && stored !== undefined;
+      if (!ok) {
+        attempts.set(ip, [...(attempts.get(ip) || []), now()]);
+        total.push(now());
+        return null;
+      }
+      attempts.delete(ip);
+      const token = randomBytes(32).toString('base64url');
+      sessions.set(token, { user: key, exp: now() + ttlMs });
+      return token;
+    },
+    session(token) {
+      const s = token && sessions.get(token);
+      if (!s) return null;
+      if (s.exp < now()) { sessions.delete(token); return null; }
+      return s;
+    },
+    logout(token) { sessions.delete(token); },
+  };
+}

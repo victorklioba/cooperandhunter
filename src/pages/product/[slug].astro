@@ -5,7 +5,7 @@ import ProductCard from '../../components/ProductCard.astro';
 import Icon from '../../components/Icon.astro';
 import { products, categories, type Product } from '../../lib/catalog';
 import { SITE, url, priceLabel, formatUah } from '../../lib/site';
-import { INSTALL_PRICE } from '../../data/install.mjs';
+import { INSTALL_PRICE, INSTALL_PRICE_TEXT } from '../../data/install.mjs';
 
 export function getStaticPaths() {
   return products.map((p) => ({ params: { slug: p.slug }, props: { p } }));
@@ -70,8 +70,8 @@ const ld = {
           <p class="text-[14px]"><span data-live-stock data-state={p.inStock ? 'in' : 'out'} class="font-semibold data-[state=in]:text-ok data-[state=out]:text-warn">{p.inStock ? (p.local ? '✓ В наявності' : '✓ В наявності на складі у Львові') : 'Під замовлення'}</span></p>
           <p class="mt-2 text-[2.2rem] leading-none font-bold" data-live-price>{priceLabel(p.price)}</p>
           <div class="mt-5 grid grid-cols-1 gap-2.5">
-            {hasPrice && <button type="button" class="btn-accent w-full !min-h-13 text-base" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-uah={p.local ? p.price : undefined} data-image={p.image} data-url={`/product/${p.slug}/`}><Icon name="cart" class="h-5 w-5" /><span data-label>Купити</span></button>}
-            {canInstall && <button type="button" class="btn-primary w-full" data-add-to-cart data-with-install={INSTALL_PRICE} data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-uah={p.local ? p.price : undefined} data-image={p.image} data-url={`/product/${p.slug}/`}><Icon name="wrench" class="h-5 w-5" /><span data-label>Купити з монтажем</span><span class="font-normal opacity-80">+{formatUah(INSTALL_PRICE)}</span></button>}
+            {hasPrice && <button type="button" class="btn-accent w-full !min-h-13 text-base" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-uah={p.price} data-image={p.image} data-url={`/product/${p.slug}/`}><Icon name="cart" class="h-5 w-5" /><span data-label>Купити</span></button>}
+            {canInstall && <button type="button" class="btn-primary w-full" data-add-to-cart data-with-install={INSTALL_PRICE} data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-uah={p.price} data-image={p.image} data-url={`/product/${p.slug}/`}><Icon name="wrench" class="h-5 w-5" /><span data-label>Купити з монтажем</span><span class="font-normal opacity-80">+{formatUah(INSTALL_PRICE)}</span></button>}
             <a href={`tel:${SITE.phones[0].tel}`} class="btn-ghost w-full"><Icon name="phone" class="h-5 w-5" /><span class="hidden sm:inline">Консультація:</span> <span class="mono whitespace-nowrap">{SITE.phones[0].label}</span></a>
           </div>
         </div>
@@ -79,7 +79,7 @@ const ld = {
           <li class="flex gap-2.5"><Icon name="shield" class="h-5 w-5 shrink-0 text-cold" /><span><b class="font-semibold">Гарантія 2 роки</b><br /><span class="text-mute">до 5 років із нашим сервісом</span></span></li>
           {p.local
             ? <li class="flex gap-2.5"><Icon name="wrench" class="h-5 w-5 shrink-0 text-cold" /><span><b class="font-semibold">Підбір і монтаж</b><br /><span class="text-mute">розрахунок під ваш будинок</span></span></li>
-            : <li class="flex gap-2.5"><Icon name="wrench" class="h-5 w-5 shrink-0 text-cold" /><span><b class="font-semibold">Монтаж від 8 500 грн</b><br /><a href={url('/installation/')} class="text-cold hover:underline">що входить</a></span></li>}
+            : <li class="flex gap-2.5"><Icon name="wrench" class="h-5 w-5 shrink-0 text-cold" /><span><b class="font-semibold">Монтаж від {INSTALL_PRICE_TEXT}</b><br /><a href={url('/installation/')} class="text-cold hover:underline">що входить</a></span></li>}
           <li class="flex gap-2.5"><Icon name="truck" class="h-5 w-5 shrink-0 text-cold" /><span><b class="font-semibold">Доставка</b><br /><span class="text-mute">по Львову та області</span></span></li>
           <li class="flex gap-2.5"><Icon name="pin" class="h-5 w-5 shrink-0 text-cold" /><span><b class="font-semibold">Самовивіз</b><br /><span class="text-mute">вул. Калнишевського, 16/1</span></span></li>
         </ul>
@@ -151,7 +151,7 @@ const ld = {
   {hasPrice && <div class="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-white px-4 py-2.5 lg:hidden" data-sticky-buy hidden data-live-code={p.code} data-live-series={p.seriesApi ?? undefined} data-live-category={p.seriesApi || p.local ? undefined : p.apiCategory}>
     <div class="flex items-center justify-between gap-3">
       <p class="text-lg font-bold" data-live-price>{priceLabel(p.price)}</p>
-      <button type="button" class="btn-accent !min-h-11 flex-1" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-uah={p.local ? p.price : undefined} data-image={p.image} data-url={`/product/${p.slug}/`}><span data-label>Купити</span></button>
+      <button type="button" class="btn-accent !min-h-11 flex-1" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-uah={p.price} data-image={p.image} data-url={`/product/${p.slug}/`}><span data-label>Купити</span></button>
     </div>
   </div>}
   <script>

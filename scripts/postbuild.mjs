@@ -3,6 +3,8 @@ import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { categories, slugify } from '../src/data/categories.mjs';
 import { RATE } from '../src/data/config.mjs';
+import { isVisible, uahOf } from '../src/data/items.mjs';
+import { INSTALL_PRICE_TEXT } from '../src/data/install.mjs';
 
 const site = (process.env.SITE_URL || 'https://victorklioba.github.io').replace(/\/$/, '');
 const base = (process.env.BASE_PATH || '/cooperandhunter').replace(/\/$/, '');
@@ -23,7 +25,8 @@ const used = new Set();
 for (const c of categories) {
   redirects.set(`/catalog/${c.legacy}/`, `/catalog/${c.slug}/`);
   if (c.local) {
-    const { items = [], legacy = [] } = local[c.local];
+    const { legacy = [] } = local[c.local];
+    const items = (local[c.local].items || []).filter(isVisible);
     const slugs = new Map();
     for (const m of items) {
       let slug = slugify(m.name);
@@ -44,6 +47,11 @@ for (const c of categories) {
   }
   const data = catalog.categories[c.slug] || {};
   const add = (m, seriesApi) => {
+    // Прихований товар: сторінки немає, старе посилання веде в розділ (slug не займає, як і в catalog.ts)
+    if (!isVisible(m)) {
+      redirects.set(`/catalog/${c.legacy}/${seriesApi ?? 'subcategory'}/${m.name}/`, `/catalog/${c.slug}/`);
+      return;
+    }
     let slug = slugify(m.name);
     if (used.has(slug)) slug = `${slug}-${m.code}`;
     used.add(slug);
@@ -71,7 +79,7 @@ for (const [from, to] of redirects) {
   n++;
 }
 
-await writeFile(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: ${base}/cart/\n\nSitemap: ${site}${base}/sitemap-index.xml\n`);
+await writeFile(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: ${base}/cart/\nDisallow: ${base}/admin/\n\nSitemap: ${site}${base}/sitemap-index.xml\n`);
 await writeFile(join(dist, 'manifest.webmanifest'), JSON.stringify({
   name: 'Cooper&Hunter Львів', short_name: 'C&H Львів', lang: 'uk', start_url: `${base}/`, scope: `${base}/`,
   display: 'standalone', background_color: '#ffffff', theme_color: '#1d4f9c',
@@ -88,17 +96,17 @@ const lines = [
   '',
   '- Адреса салону: м. Львів, вул. Калнишевського, 16/1 (пн-пт 9:00-17:00)',
   '- Телефон продажу: +38 (068) 310-15-65; сервіс: (097) 310-15-65',
-  '- Стандартний монтаж настінного кондиціонера 09-12: 8 500 грн',
+  `- Стандартний монтаж настінного кондиціонера 09-12: ${INSTALL_PRICE_TEXT}`,
   '- Гарантія: 2 роки, до 5 років при щорічному сервісі в нашій компанії',
   '',
   '## Каталог',
   '',
 ];
 for (const c of categories) {
-  const all = c.local ? local[c.local].items : Object.values(catalog.categories[c.slug] || {}).flat();
-  const uahOf = (m) => (c.local ? Number(m.priceUah) || 0 : Math.round(m.priceUsd * RATE));
-  const priced = all.filter((m) => uahOf(m) > 0 && !/модуль/i.test(m.name));
-  const from = priced.length ? `, ціни від ${Math.min(...priced.map(uahOf)).toLocaleString('uk-UA').replace(/[\u00a0\u202f]/g, ' ')} грн` : '';
+  const all = (c.local ? local[c.local].items : Object.values(catalog.categories[c.slug] || {}).flat()).filter(isVisible);
+  const uah = (m) => uahOf(m, RATE);
+  const priced = all.filter((m) => uah(m) > 0 && !/модуль/i.test(m.name));
+  const from = priced.length ? `, ціни від ${Math.min(...priced.map(uah)).toLocaleString('uk-UA').replace(/[\u00a0\u202f]/g, ' ')} грн` : '';
   const ser = c.series ? ` Серії: ${c.series.map((x) => x.title).join(', ')}.` : '';
   lines.push(`- [${c.title}](${abs(`/catalog/${c.slug}/`)}): моделей у каталозі ${all.length}${from}.${ser}`);
 }

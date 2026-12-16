@@ -1,0 +1,6 @@
+[Unit]
+Description=Cooper&Hunter: перезапуск адмінки після оновлення коду
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl try-restart cooperandhunter-admin.service

@@ -3,6 +3,7 @@ import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import { SITE, url, jsonLdSafe } from '../lib/site';
 import { categories } from '../lib/catalog';
+import { INSTALL_PRICE_TEXT } from '../data/install.mjs';
 
 interface Props {
   title: string;
@@ -169,7 +170,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
       <div class="container-x grid grid-cols-2 gap-6 py-8 lg:grid-cols-4">
         {[
           { i: 'shield', t: 'Офіційна гарантія', d: '2 роки, до 5 із сервісом' },
-          { i: 'wrench', t: 'Власний монтаж', d: 'від 8 500 грн, штатні майстри' },
+          { i: 'wrench', t: 'Власний монтаж', d: `від ${INSTALL_PRICE_TEXT}, штатні майстри` },
           { i: 'truck', t: 'Склад у Львові', d: 'доставка по Львову та області' },
           { i: 'snow', t: 'Сервісний центр', d: 'чистка, ремонт, заправка' },
         ].map((b) => (

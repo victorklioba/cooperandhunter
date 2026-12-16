@@ -30,7 +30,10 @@ main() {
 
   # Не запускати дві збірки одночасно (таймери можуть збігтися)
   exec 9>"$app_dir/.deploy.lock"
-  if ! flock -n 9; then
+  # DEPLOY_WAIT=1 (збірка після збереження в адмінці): дочекатися поточної збірки, а не пропускати
+  local lock_opt=(-n)
+  if [[ "${DEPLOY_WAIT:-0}" == 1 ]]; then lock_opt=(-w 1500); fi
+  if ! flock "${lock_opt[@]}" 9; then
     echo "Інша збірка вже йде, пропускаю."
     return 0
   fi
@@ -61,6 +64,7 @@ main() {
   git clean -fdq -e node_modules
 
   install_mailer "$src" "$app_dir"
+  install_admin "$src" "$app_dir"
 
   npm ci --no-audit --no-fund --loglevel=error
   npm run build
@@ -106,6 +110,35 @@ install_mailer() {
   mv "$tmp" "$dst"
   rm -rf "$dst.old"
   echo "$version" > "$app_dir/mailer.version"
+}
+
+# Адмінка каталогу (admin/, systemd cooperandhunter-admin) теж живе окремо від робочої копії:
+# $app_dir/admin-app/admin і потрібні їй src/data/{categories,items}.mjs. Ставиться, лише якщо
+# її увімкнено (є /etc/cooperandhunter-admin.env, див. docs/ADMIN.md). Після запису admin.version
+# systemd (cooperandhunter-admin-restart.path) перезапускає сервіс. Помилка тут не зупиняє збірку сайту.
+install_admin() {
+  local src="$1" app_dir="$2"
+  [[ -d "$src/admin" && -f "${ADMIN_ENV:-/etc/cooperandhunter-admin.env}" ]] || return 0
+  local version dst="$app_dir/admin-app" tmp="$app_dir/admin-app.tmp"
+  version="$(git -C "$src" rev-parse HEAD:admin HEAD:src/data/categories.mjs HEAD:src/data/items.mjs | sha1sum | cut -c1-40)"
+  if [[ "$(cat "$app_dir/admin.version" 2>/dev/null)" == "$version" && -d "$dst/admin/node_modules" ]]; then
+    return 0
+  fi
+  echo "Оновлюю адмінку (${version:0:7})"
+  rm -rf "$tmp"
+  mkdir -p "$tmp/src/data"
+  cp -a "$src/admin" "$tmp/admin"
+  cp -a "$src/src/data/categories.mjs" "$src/src/data/items.mjs" "$tmp/src/data/"
+  if ! (cd "$tmp/admin" && npm ci --omit=dev --no-audit --no-fund --loglevel=error); then
+    echo "Увага: не вдалося встановити залежності адмінки, лишаю попередню версію." >&2
+    rm -rf "$tmp"
+    return 0
+  fi
+  rm -rf "$dst.old"
+  if [[ -d "$dst" ]]; then mv "$dst" "$dst.old"; fi
+  mv "$tmp" "$dst"
+  rm -rf "$dst.old"
+  echo "$version" > "$app_dir/admin.version"
 }
 
 # Уся логіка у функції: bash прочитає файл повністю до того,
