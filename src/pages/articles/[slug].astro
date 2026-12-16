@@ -1,0 +1,111 @@
+---
+import { getCollection } from 'astro:content';
+import { articleHtml } from '../../lib/article-html';
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ContactCta from '../../components/ContactCta.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { categories, byPrice } from '../../lib/catalog';
+import { SITE, url, isAccessory } from '../../lib/site';
+import { ARTICLES_CANONICAL } from '../../data/config.mjs';
+
+export async function getStaticPaths() {
+  const all = (await getCollection('articles', (a) => !a.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
+  return all.map((entry) => ({ params: { slug: entry.id }, props: { entry, all } }));
+}
+const { entry, all } = Astro.props;
+const a = entry.data;
+const html = articleHtml(entry.rendered?.html ?? '');
+const headings = (entry.rendered?.metadata?.headings ?? []) as { depth: number; slug: string; text: string }[];
+const body = entry.body || '';
+const minutes = Math.max(2, Math.round(body.split(/\s+/).length / 180));
+const fmt = (d: Date) => d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const path = `/articles/${entry.id}/`;
+const pageUrl = new URL(url(path), Astro.site).href;
+// Однакові статті на двох сайтах: другий сайт вказує canonical на перший (config.mjs)
+const canonical = ARTICLES_CANONICAL ? `${ARTICLES_CANONICAL.replace(/\/$/, '')}${path}` : undefined;
+const toc = headings.filter((h) => h.depth === 2);
+
+const cat = a.category ? categories.find((c) => c.slug === a.category) : undefined;
+const picks = cat
+  ? cat.products
+      .filter((p) => p.inStock && p.price > 0 && !isAccessory(p.name) && (!a.series || a.series.includes(p.seriesSlug ?? '')))
+      .sort(byPrice)
+      .filter((p, i, arr) => arr.findIndex((x) => x.seriesSlug === p.seriesSlug) === i || arr.length <= 4)
+      .slice(0, 4)
+  : [];
+const more = all.filter((x) => x.id !== entry.id).slice(0, 3);
+
+const org = { '@type': 'Organization', name: `${SITE.name} (${SITE.company})`, url: new URL(url('/'), Astro.site).href, logo: { '@type': 'ImageObject', url: new URL(url('/img/site/ch-logo.png'), Astro.site).href } };
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: a.title,
+    description: a.description,
+    inLanguage: 'uk',
+    image: new URL(url(`/og/${a.image.replace(/^\/img\//, '').replace(/\.\w+$/, '').replace(/\//g, '__')}.jpg`), Astro.site).href,
+    datePublished: iso(a.date),
+    dateModified: iso(a.updated ?? a.date),
+    mainEntityOfPage: canonical ?? pageUrl,
+    author: org,
+    publisher: org,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Головна', item: new URL(url('/'), Astro.site).href },
+      { '@type': 'ListItem', position: 2, name: 'Статті', item: new URL(url('/articles/'), Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: a.title },
+    ],
+  },
+];
+---
+<Base title={a.title} description={a.description} image={a.image} ogType="article" jsonLd={ld} canonical={canonical}>
+  <div class="container-x">
+    <Breadcrumbs items={[{ label: 'Статті', href: '/articles/' }, { label: a.title }]} />
+    <article class="prose-ch mx-auto max-w-3xl">
+      <p class="eyebrow mt-6 !mb-0">
+        <time datetime={iso(a.date)}>{fmt(a.date)}</time>
+        {a.updated && <> · оновлено <time datetime={iso(a.updated)}>{fmt(a.updated)}</time></>}
+        {' '}· {minutes} хв читання
+      </p>
+      <h1 class="!mt-4 text-[2rem] leading-[1.1] font-semibold text-ink sm:text-[2.75rem]">{a.title}</h1>
+      <img src={url(a.image)} alt={a.imageAlt} width="1200" height="750" class="aspect-[16/10] w-full object-cover" fetchpriority="high" />
+      {toc.length >= 3 && (
+        <nav class="not-prose my-8 rounded-[14px] bg-paper-2 p-5 text-[15px]" aria-label="Зміст статті">
+          <p class="mb-2 font-semibold text-ink">Зміст</p>
+          <ol class="list-decimal space-y-1 pl-5">{toc.map((h) => <li><a href={`#${h.slug}`} class="text-cold hover:underline">{h.text}</a></li>)}</ol>
+        </nav>
+      )}
+      <Fragment set:html={html} />
+    </article>
+
+    {picks.length > 0 && cat && (
+      <section class="mx-auto mt-14 max-w-6xl">
+        <div class="flex items-end justify-between gap-4">
+          <h2 class="text-2xl font-bold">Моделі з цієї статті в наявності</h2>
+          <a href={url(`/catalog/${cat.slug}/`)} class="shrink-0 text-[15px] font-medium text-cold hover:underline">Усі {cat.title.toLowerCase()}</a>
+        </div>
+        <div class="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{picks.map((p) => <ProductCard p={p} />)}</div>
+      </section>
+    )}
+
+    {more.length > 0 && (
+      <section class="mx-auto mt-14 max-w-6xl">
+        <h2 class="text-2xl font-bold">Читайте також</h2>
+        <div class="mt-5 grid gap-4 sm:grid-cols-3">
+          {more.map((m) => (
+            <a href={url(`/articles/${m.id}/`)} class="card group overflow-hidden transition-colors hover:border-ink">
+              <img src={url(m.data.image)} alt="" loading="lazy" width="600" height="375" class="aspect-[16/10] w-full object-cover" />
+              <p class="p-4 font-semibold text-ink group-hover:text-cold">{m.data.title}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+    <div class="mx-auto mt-14 max-w-5xl"><ContactCta /></div>
+  </div>
+</Base>

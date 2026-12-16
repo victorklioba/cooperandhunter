@@ -12,10 +12,14 @@ interface Props {
   ogType?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   noindex?: boolean;
+  /** Інша canonical-адреса (повний URL), наприклад для статей на другому сайті. */
+  canonical?: string;
 }
-const { title, description = SITE.tagline + '. Офіційна гарантія, професійний монтаж і сервіс у Львівській та Тернопільській областях.', image = '/img/site/showroom-wall.webp', jsonLd, noindex = false, ogType = 'website' } = Astro.props;
-const fullTitle = title.includes('Cooper&Hunter') ? title : `${title} | Cooper&Hunter Львів`;
-const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const { canonical: canonicalProp, title, description = SITE.tagline + '. Офіційна гарантія, професійний монтаж і сервіс у Львівській та Тернопільській областях.', image = '/img/site/showroom-wall.webp', jsonLd, noindex = false, ogType = 'website' } = Astro.props;
+// Назву магазину додаємо, лише якщо заголовок вміщається в ~65 символів (далі Google обрізає)
+const suffix = ` | ${SITE.name}`;
+const fullTitle = title.includes('Cooper&Hunter') || title.length + suffix.length > 65 ? title : `${title}${suffix}`;
+const canonical = canonicalProp ?? new URL(Astro.url.pathname, Astro.site).href;
 // Прев'ю для соцмереж: JPG 1200x630 генерує scripts/og-images.mjs з цього ж зображення
 const ogKey = image.replace(/^\/img\//, '').replace(/\.\w+$/, '').replace(/\//g, '__');
 const ogImage = new URL(url(`/og/${ogKey}.jpg`), Astro.site).href;
@@ -33,11 +37,14 @@ const org = {
   '@type': 'HVACBusiness',
   name: 'Cooper&Hunter Львів (Еко-СТ)',
   url: new URL(url('/'), Astro.site).href,
-  image: new URL(url('/img/site/ch-logo.png'), Astro.site).href,
+  image: new URL(url('/img/site/showroom-wall.webp'), Astro.site).href,
+  logo: new URL(url('/img/site/ch-logo.png'), Astro.site).href,
   telephone: SITE.phones[0].tel,
   address: { '@type': 'PostalAddress', streetAddress: 'вул. Калнишевського, 16/1', addressLocality: 'Львів', addressCountry: 'UA' },
   geo: { '@type': 'GeoCoordinates', latitude: SITE.geo.lat, longitude: SITE.geo.lng },
-  openingHours: 'Mo-Fr 09:00-17:00',
+  openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '09:00', closes: '17:00' }],
+  priceRange: '₴₴',
+  brand: { '@type': 'Brand', name: 'Cooper&Hunter' },
   areaServed: ['Львівська область', 'Тернопільська область'],
   sameAs: [SITE.facebook],
 };
@@ -69,6 +76,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="sitemap" href={url('/sitemap-index.xml')} />
+    <link rel="alternate" type="application/rss+xml" title="Поради і статті" href={url('/articles/rss.xml')} />
     {ld.map((o) => <script type="application/ld+json" set:html={jsonLdSafe(o)} />)}
     <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${SITE.gaId}`}></script>
     <script is:inline define:vars={{ gaId: SITE.gaId }}>

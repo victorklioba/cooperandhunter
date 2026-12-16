@@ -38,11 +38,12 @@ const descr = `${p.local ? p.name : `${p.name} Cooper&Hunter`}: ${p.price > 0 ? 
 const ld = {
   '@context': 'https://schema.org', '@type': 'Product', name: p.name, sku: p.model ?? String(p.code),
   brand: { '@type': 'Brand', name: 'Cooper&Hunter' },
+  ...(p.model || !p.local ? { mpn: p.model ?? p.name } : {}),
   image: new URL(url(p.image), Astro.site).href, category: cat.title,
   description: descr,
   // Без ціни (0 в API) Offer не додаємо: Google не приймає Offer з ціною 0 для товару
   offers: !hasPrice ? undefined : {
-    '@type': 'Offer', priceCurrency: 'UAH', price: p.price,
+    '@type': 'Offer', priceCurrency: 'UAH', price: p.price, itemCondition: 'https://schema.org/NewCondition',
     availability: p.inStock ? 'https://schema.org/InStock' : 'https://schema.org/BackOrder',
     url: new URL(url(`/product/${p.slug}/`), Astro.site).href,
     seller: { '@type': 'Organization', name: 'Еко-СТ' },
