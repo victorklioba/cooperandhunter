@@ -127,9 +127,24 @@ async function load() {
 }
 
 // ---------- вхід ----------
+const LOGIN_ERRORS = {
+  denied: 'Цей акаунт Google не має доступу до адмінки. Попроси адміністратора додати твій email.',
+  expired: 'Вхід тривав задовго або його відкрили в іншому вікні. Спробуй ще раз.',
+  cancelled: 'Вхід через Google скасовано.',
+  google: 'Google не підтвердив вхід. Спробуй ще раз.',
+  'google-off': 'Вхід через Google ще не налаштовано на сервері (docs/ADMIN.md).',
+};
+
+// Помилка входу через Google приходить у ?error=...; читаємо один раз і прибираємо з адреси
+const loginError = new URLSearchParams(location.search).get('error');
+if (loginError) history.replaceState(null, '', location.pathname);
+
 function loginView() {
   const err = h('p', { class: 'error hidden', role: 'alert' });
-  const form = h('form', { class: 'login', onsubmit: async (e) => {
+  const showErr = (m) => { err.textContent = m; err.classList.remove('hidden'); };
+  if (loginError) showErr(LOGIN_ERRORS[loginError] || LOGIN_ERRORS.google);
+  const methods = state.methods || { google: true, password: false };
+  const form = h('form', { class: 'login-form', onsubmit: async (e) => {
     e.preventDefault();
     err.classList.add('hidden');
     const f = new FormData(form);
@@ -141,16 +156,18 @@ function loginView() {
       await load();
       render();
     } catch (ex) {
-      err.textContent = ex.message;
-      err.classList.remove('hidden');
+      showErr(ex.message);
     } finally { btn.disabled = false; }
   } },
-  h('h1', {}, 'Адмінка Cooper&Hunter'),
   h('label', { class: 'field' }, h('span', {}, 'Логін'), h('input', { class: 'input', name: 'login', autocomplete: 'username', required: true, autocapitalize: 'none' })),
   h('label', { class: 'field' }, h('span', {}, 'Пароль'), h('input', { class: 'input', name: 'password', type: 'password', autocomplete: 'current-password', required: true })),
-  err,
-  h('button', { class: 'btn btn-primary', type: 'submit' }, 'Увійти'));
-  return form;
+  h('button', { class: 'btn', type: 'submit' }, 'Увійти за паролем'));
+  return h('div', { class: 'login' },
+    h('h1', {}, 'Адмінка Cooper&Hunter'),
+    methods.google ? h('a', { class: 'btn btn-google', href: '/admin/auth/google' }, h('span', { class: 'g-logo', 'aria-hidden': 'true' }, 'G'), 'Увійти через Google') : null,
+    methods.google && methods.password ? h('p', { class: 'or' }, 'або') : null,
+    methods.password ? form : null,
+    err);
 }
 
 // ---------- шапка ----------
@@ -569,6 +586,7 @@ window.addEventListener('beforeunload', (e) => {
 });
 
 (async () => {
+  try { state.methods = await api('/methods'); } catch { /* показуємо Google за замовчуванням */ }
   try {
     const me = await api('/me');
     state.user = me.user;

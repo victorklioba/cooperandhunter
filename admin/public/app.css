@@ -40,6 +40,10 @@ textarea.input { min-height: 120px; resize: vertical; font-family: ui-monospace,
 /* Вхід */
 .login { max-width: 360px; margin: 12vh auto; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 28px; display: grid; gap: 14px; }
 .login h1 { margin: 0; font-size: 20px; }
+.login-form { display: grid; gap: 14px; }
+.or { margin: 0; text-align: center; color: var(--mute); font-size: 13px; }
+.btn-google { min-height: 46px; text-decoration: none; color: var(--ink); gap: 10px; }
+.g-logo { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); color: #fff; font-size: 13px; font-weight: 800; }
 
 /* Шапка */
 .top { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--line); }

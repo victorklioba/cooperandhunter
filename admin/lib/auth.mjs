@@ -76,6 +76,13 @@ export function createAuth({ users, ttlMs = 12 * 3600_000, now = () => Date.now(
       sessions.set(token, { user: key, exp: now() + ttlMs });
       return token;
     },
+    /** Сесія після входу через Google (email уже перевірено). label: ім'я для комітів без домену пошти. */
+    startSession(user, label = user) {
+      for (const [k, v] of sessions) if (v.exp < now()) sessions.delete(k);
+      const token = randomBytes(32).toString('base64url');
+      sessions.set(token, { user, label, exp: now() + ttlMs });
+      return token;
+    },
     session(token) {
       const s = token && sessions.get(token);
       if (!s) return null;

@@ -241,3 +241,119 @@ test('фото: лише зображення з data URL', () => {
   assert.throws(() => decodeImage('data:text/html;base64,PGI+'), ValidationError);
   assert.throws(() => decodeImage('https://example.com/a.png'), ValidationError);
 });
+
+// ---------- вхід через Google ----------
+import { createGoogleLogin, parseEmails } from '../lib/google.mjs';
+
+const jwt = (claims) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
+function fakeGoogle(claimsFor) {
+  const calls = [];
+  const fetchImpl = async (url, opts) => {
+    const body = new URLSearchParams(opts.body);
+    calls.push(Object.fromEntries(body));
+    return { ok: true, json: async () => ({ id_token: jwt(claimsFor(body)) }) };
+  };
+  return { fetchImpl, calls };
+}
+
+test('Google: доступ лише зі списку, перевірка state, nonce, aud і PKCE', async () => {
+  assert.deepEqual([...parseEmails(' Admin@Gmail.com, bad, b@x.ua ')], ['admin@gmail.com', 'b@x.ua']);
+  let email = 'admin@gmail.com';
+  let nonce;
+  const f = fakeGoogle(() => ({ iss: 'https://accounts.google.com', aud: 'cid', nonce, exp: Date.now() / 1000 + 60, email, email_verified: true }));
+  const g = createGoogleLogin({ clientId: 'cid', clientSecret: 'sec', redirectUri: 'https://shop.test/admin/auth/google/callback', emails: parseEmails('admin@gmail.com'), fetchImpl: f.fetchImpl });
+  assert.equal(g.enabled, true);
+  let s = g.start();
+  const u = new URL(s.url);
+  nonce = u.searchParams.get('nonce');
+  assert.equal(u.searchParams.get('code_challenge_method'), 'S256');
+  assert.equal(u.searchParams.get('client_id'), 'cid');
+  assert.equal(await g.finish({ code: 'c1', state: s.state, cookieState: s.state }), 'admin@gmail.com');
+  assert.ok(f.calls[0].code_verifier.length >= 43);
+  // state одноразовий і має збігатися з cookie
+  await assert.rejects(g.finish({ code: 'c1', state: s.state, cookieState: s.state }), { code: 'expired' });
+  s = g.start(); nonce = new URL(s.url).searchParams.get('nonce');
+  await assert.rejects(g.finish({ code: 'c', state: s.state, cookieState: 'other' }), { code: 'expired' });
+  // чужий email
+  s = g.start(); nonce = new URL(s.url).searchParams.get('nonce'); email = 'someone@gmail.com';
+  await assert.rejects(g.finish({ code: 'c', state: s.state, cookieState: s.state }), { code: 'denied' });
+  // токен з іншим nonce або для іншого клієнта
+  s = g.start(); nonce = 'wrong'; email = 'admin@gmail.com';
+  await assert.rejects(g.finish({ code: 'c', state: s.state, cookieState: s.state }), { code: 'google' });
+  assert.equal(createGoogleLogin({ clientId: 'cid', clientSecret: '', emails: parseEmails('a@b.cc') }).enabled, false);
+});
+
+test('сервер: повний вхід через Google, сесія з ім\'ям без домену для комітів', async () => {
+  let nonce;
+  const f = fakeGoogle(() => ({ iss: 'accounts.google.com', aud: 'cid', nonce, exp: Date.now() / 1000 + 60, email: 'admin@gmail.com', email_verified: true }));
+  const google = createGoogleLogin({ clientId: 'cid', clientSecret: 'sec', redirectUri: 'https://shop.test/admin/auth/google/callback', emails: parseEmails('admin@gmail.com'), fetchImpl: f.fetchImpl });
+  const repos = { 'o/lviv': repoWith() };
+  const gh = fakeGitHub(repos);
+  const store = createStore({ gh, categories, targets: [{ repo: 'o/lviv', name: 'lviv' }], processImage: async (b) => b });
+  const config = { ...loadConfig({ TARGETS: 'o/lviv', ORIGIN: 'https://shop.test' }), cookieSecure: false };
+  const server = createServer(config, { store, auth: createAuth({ users: new Map() }), google });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    assert.deepEqual(await (await fetch(`${base}/admin/api/methods`)).json(), { google: true, password: false });
+    const start = await fetch(`${base}/admin/auth/google`, { redirect: 'manual' });
+    assert.equal(start.status, 302);
+    const to = new URL(start.headers.get('location'));
+    assert.equal(to.host, 'accounts.google.com');
+    nonce = to.searchParams.get('nonce');
+    const state = to.searchParams.get('state');
+    const oauthCookie = start.headers.get('set-cookie').split(';')[0];
+    assert.match(start.headers.get('set-cookie'), /SameSite=Lax/);
+    // без cookie браузера (чужий вхід) не пускає
+    const forged = await fetch(`${base}/admin/auth/google/callback?code=x&state=${state}`, { redirect: 'manual' });
+    assert.equal(forged.headers.get('location'), '/admin/?error=expired');
+
+    const start2 = await fetch(`${base}/admin/auth/google`, { redirect: 'manual' });
+    const to2 = new URL(start2.headers.get('location'));
+    nonce = to2.searchParams.get('nonce');
+    const cb = await fetch(`${base}/admin/auth/google/callback?code=x&state=${to2.searchParams.get('state')}`, { redirect: 'manual', headers: { Cookie: start2.headers.get('set-cookie').split(';')[0] } });
+    assert.equal(cb.headers.get('location'), '/admin/');
+    const sid = cb.headers.getSetCookie().find((c) => c.startsWith('ch_admin=')).split(';')[0];
+    assert.equal((await (await fetch(`${base}/admin/api/me`, { headers: { Cookie: sid } })).json()).user, 'admin@gmail.com');
+    const saved = await fetch(`${base}/admin/api/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://shop.test', Cookie: sid }, body: JSON.stringify({ changes: { settings: { rate: 41, installPrice: 8500 } } }) });
+    assert.equal(saved.status, 200);
+    assert.match(gh.commits[0].message, /Змінив: admin$/);
+    assert.doesNotMatch(gh.commits[0].message + gh.commits[0].author.name, /gmail/);
+    // скасування на боці Google
+    const cancel = await fetch(`${base}/admin/auth/google/callback?error=access_denied`, { redirect: 'manual', headers: { Cookie: oauthCookie } });
+    assert.equal(cancel.headers.get('location'), '/admin/?error=cancelled');
+    // пароль вимкнено: вхід за паролем не працює
+    const pw = await fetch(`${base}/admin/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://shop.test' }, body: JSON.stringify({ login: 'x', password: 'y' }) });
+    assert.equal(pw.status, 401);
+  } finally {
+    server.close();
+  }
+});
+
+test('адмінка на двох доменах: Origin і адреса повернення Google за доменом', async () => {
+  const google = createGoogleLogin({ clientId: 'cid', clientSecret: 'sec', emails: parseEmails('a@b.cc'), fetchImpl: async () => ({ ok: false }) });
+  const store = createStore({ gh: fakeGitHub({ 'o/lviv': repoWith() }), categories, targets: [{ repo: 'o/lviv', name: 'lviv' }], processImage: async (b) => b });
+  const config = { ...loadConfig({ TARGETS: 'o/lviv', ORIGIN: 'https://lviv.test, https://tr.test/' }), cookieSecure: false };
+  const users = parseUsers(`viktor:${hashPassword('very-long-password')}`);
+  const server = createServer(config, { store, auth: createAuth({ users }), google });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    // fetch не дає підмінити Host, тому звичайний http.request (так приходить запит від nginx)
+    const { request } = await import('node:http');
+    const locationFor = (host) => new Promise((resolve, reject) => {
+      request(`${base}/admin/auth/google`, { headers: { Host: host } }, (r) => { r.resume(); resolve(r.headers.location); }).on('error', reject).end();
+    });
+    for (const host of ['lviv.test', 'tr.test']) {
+      assert.equal(new URL(await locationFor(host)).searchParams.get('redirect_uri'), `https://${host}/admin/auth/google/callback`);
+    }
+    const login = (origin) => fetch(`${base}/admin/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify({ login: 'viktor', password: 'very-long-password' }) });
+    assert.equal((await login('https://tr.test')).status, 200);
+    assert.equal((await login('https://lviv.test')).status, 200);
+    assert.equal((await login('https://evil.test')).status, 403);
+  } finally {
+    server.close();
+  }
+});
