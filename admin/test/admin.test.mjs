@@ -1,0 +1,229 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { once } from 'node:events';
+import { categories } from '../../src/data/categories.mjs';
+import { applyChanges, listProducts, nextCode, toJson, FILES, ValidationError } from '../lib/catalog.mjs';
+import { hashPassword, verifyPassword, parseUsers, createAuth } from '../lib/auth.mjs';
+import { createStore } from '../lib/store.mjs';
+import { createServer, loadConfig, decodeImage } from '../server.mjs';
+
+const root = new URL('../../', import.meta.url);
+const rawFiles = Object.fromEntries(Object.entries(FILES).map(([k, p]) => [k, readFileSync(new URL(p, root), 'utf8')]));
+const fresh = () => ({ catalog: JSON.parse(rawFiles.catalog), heatPumps: JSON.parse(rawFiles.heatPumps), settings: JSON.parse(rawFiles.settings) });
+
+test('файли в репозиторії вже у форматі, який пише адмінка (мінімальні диффи)', () => {
+  const d = fresh();
+  assert.equal(toJson(d.catalog), rawFiles.catalog);
+  assert.equal(toJson(d.heatPumps), rawFiles.heatPumps);
+  assert.equal(toJson(d.settings), rawFiles.settings);
+});
+
+test('список товарів: усі з обох файлів, ціна в грн за курсом або фіксована', () => {
+  const d = fresh();
+  const list = listProducts(d, categories);
+  const total = Object.values(d.catalog.categories).flatMap((c) => Object.values(c)).flat().length + d.heatPumps.items.length;
+  assert.equal(list.length, total);
+  assert.equal(new Set(list.map((p) => p.code)).size, total, 'коди унікальні');
+  const ac = list.find((p) => !p.local && p.priceUsd > 0);
+  assert.equal(ac.uah, Math.round(ac.priceUsd * d.settings.rate));
+  const hp = list.find((p) => p.local && p.priceUah > 0);
+  assert.equal(hp.uah, hp.priceUah);
+});
+
+test('курс, монтаж, ціна, залишок, приховування', () => {
+  const d = fresh();
+  const [a] = listProducts(d, categories).filter((p) => !p.local);
+  const log = applyChanges(d, categories, {
+    settings: { rate: 44.5, installPrice: 9000 },
+    update: [{ code: a.code, set: { priceUsd: '600', stock: 3, hidden: true } }],
+  });
+  assert.equal(d.settings.rate, 44.5);
+  assert.equal(d.settings.installPrice, 9000);
+  const after = listProducts(d, categories).find((p) => p.code === a.code);
+  assert.equal(after.priceUsd, 600);
+  assert.equal(after.uah, Math.round(600 * 44.5));
+  assert.equal(after.hidden, true);
+  assert.ok(log.some((l) => l.includes('курс')));
+  // показати знову: поле hidden зникає з файлу
+  applyChanges(d, categories, { update: [{ code: a.code, set: { hidden: false } }] });
+  const item = Object.values(d.catalog.categories).flatMap((c) => Object.values(c)).flat().find((m) => m.code === a.code);
+  assert.equal('hidden' in item, false);
+});
+
+test('фіксована ціна в грн для кондиціонера і повернення до курсу', () => {
+  const d = fresh();
+  const [a] = listProducts(d, categories).filter((p) => !p.local && p.priceUsd > 0);
+  applyChanges(d, categories, { update: [{ code: a.code, set: { priceUah: 30000 } }] });
+  assert.equal(listProducts(d, categories).find((p) => p.code === a.code).uah, 30000);
+  applyChanges(d, categories, { update: [{ code: a.code, set: { priceUah: 0 } }] });
+  assert.equal(listProducts(d, categories).find((p) => p.code === a.code).uah, Math.round(a.priceUsd * d.settings.rate));
+});
+
+test('у теплових насосів не можна задати ціну в $', () => {
+  const d = fresh();
+  const hp = listProducts(d, categories).find((p) => p.local);
+  assert.throws(() => applyChanges(d, categories, { update: [{ code: hp.code, set: { priceUsd: 100 } }] }), ValidationError);
+});
+
+test('додавання товару в серію і в теплові насоси, повтор не дублює', () => {
+  const d = fresh();
+  const code = nextCode(d, categories);
+  assert.ok(code >= 700001);
+  const changes = {
+    add: [
+      { code, set: { name: 'CH-S09TEST', category: 'nastinni-kondytsionery', series: 'vital', priceUsd: 500, stock: 2, description: 'Розмір приміщення, м²: 25;', functions: 'Охолодження: так;', image: '/img/site/no-photo.webp' } },
+      { code: code + 1, set: { name: 'Тепловий насос TEST', model: 'CH-HPTEST', category: 'teplovi-nasosy', series: 'unitherm-2', priceUah: 150000, stock: 1 } },
+    ],
+  };
+  applyChanges(d, categories, structuredClone(changes));
+  applyChanges(d, categories, structuredClone(changes));
+  const vital = d.catalog.categories['nastinni-kondytsionery'].vital;
+  assert.equal(vital.filter((m) => m.code === code).length, 1);
+  const added = vital.find((m) => m.code === code);
+  assert.equal(added.category, 'Wall Conditioners');
+  assert.equal(added.subcategory, 'Vital');
+  const hp = d.heatPumps.items.find((m) => m.code === code + 1);
+  assert.equal(hp.series, 'unitherm-2');
+  assert.equal(hp.model, 'CH-HPTEST');
+  assert.equal(hp.priceUah, 150000);
+  assert.equal(nextCode(d, categories), code + 2);
+});
+
+test('видалення, перенесення в іншу серію, помилки введення', () => {
+  const d = fresh();
+  const vital = d.catalog.categories['nastinni-kondytsionery'].vital;
+  const first = vital[0];
+  const second = vital[1];
+  applyChanges(d, categories, { remove: [first.code], update: [{ code: second.code, set: { series: 'veritas' } }] });
+  assert.equal(vital.some((m) => m.code === first.code), false);
+  assert.ok(d.catalog.categories['nastinni-kondytsionery'].veritas.some((m) => m.code === second.code));
+  assert.throws(() => applyChanges(d, categories, { update: [{ code: second.code, set: { priceUsd: -1 } }] }), ValidationError);
+  assert.throws(() => applyChanges(d, categories, { update: [{ code: second.code, set: { name: '  ' } }] }), ValidationError);
+  assert.throws(() => applyChanges(d, categories, { update: [{ code: second.code, set: { image: '/img/../../etc/passwd.png' } }] }), ValidationError);
+  assert.throws(() => applyChanges(d, categories, { update: [{ code: second.code, set: { series: 'nope' } }] }), ValidationError);
+  assert.throws(() => applyChanges(d, categories, { update: [{ code: 1, set: { stock: 1 } }] }), ValidationError);
+  assert.throws(() => applyChanges(d, categories, { settings: { rate: 0 } }), ValidationError);
+});
+
+test('паролі і сесії', () => {
+  const hash = hashPassword('very-long-password');
+  assert.ok(verifyPassword('very-long-password', hash));
+  assert.equal(verifyPassword('wrong', hash), false);
+  assert.equal(verifyPassword('x', 'garbage'), false);
+  const users = parseUsers(`Viktor:${hash}, bad user:${hash},anna:${hashPassword('another-password-1')}`);
+  assert.deepEqual([...users.keys()], ['viktor', 'anna']);
+  let now = 0;
+  const auth = createAuth({ users, ttlMs: 1000, now: () => now });
+  assert.equal(auth.login('viktor', 'wrong', '1.1.1.1'), null);
+  const t = auth.login('VIKTOR', 'very-long-password', '1.1.1.1');
+  assert.equal(auth.session(t).user, 'viktor');
+  now = 2000;
+  assert.equal(auth.session(t), null, 'сесія закінчилась');
+  for (let i = 0; i < 10; i++) auth.login('viktor', 'wrong', '2.2.2.2');
+  assert.equal(auth.allowed('2.2.2.2'), false);
+  assert.equal(auth.allowed('3.3.3.3'), true);
+});
+
+/** GitHub у пам'яті: репозиторій = мапа файлів + історія комітів. */
+function fakeGitHub(repos, { conflictOnce = false } = {}) {
+  const commits = [];
+  let conflict = conflictOnce;
+  return {
+    commits,
+    async head(repo) { return repos[repo].sha; },
+    async read(repo, path) { return repos[repo].files[path] ?? null; },
+    async commit(repo, branch, parent, files, message, author) {
+      const r = repos[repo];
+      if (conflict) { conflict = false; r.sha += 'x'; throw Object.assign(new Error('not fast forward'), { status: 422 }); }
+      if (parent !== r.sha) throw Object.assign(new Error('not fast forward'), { status: 422 });
+      for (const f of files) r.files[f.path] = Buffer.isBuffer(f.content) ? f.content : f.content;
+      r.sha = `${r.sha}1`;
+      commits.push({ repo, message, author, paths: files.map((f) => f.path) });
+      return r.sha;
+    },
+  };
+}
+const repoWith = () => ({ sha: 'a', files: Object.fromEntries(Object.entries(FILES).map(([k, p]) => [p, rawFiles[k]])) });
+
+test('збереження: коміт в обидва репозиторії, фото, повтор при зміні гілки, сигнал збірки', async () => {
+  const repos = { 'o/lviv': repoWith(), 'o/tr': repoWith() };
+  const gh = fakeGitHub(repos, { conflictOnce: true });
+  const saved = [];
+  const store = createStore({
+    gh, categories, log: { warn() {} },
+    targets: [{ repo: 'o/lviv', name: 'lviv' }, { repo: 'o/tr', name: 'tr' }],
+    processImage: async (b) => Buffer.concat([Buffer.from('WEBP'), b]),
+    onSaved: (t, sha) => saved.push([t.name, sha]),
+  });
+  const data = await store.load();
+  const code = data.nextCode;
+  const r = await store.save({
+    settings: { rate: 45, installPrice: 8500 },
+    add: [{ code, set: { name: 'CH-NEW', category: 'kanalni-kondytsionery', series: null, priceUsd: 900, stock: 1, image: 'upload:u1' } }],
+  }, { u1: Buffer.from('img') }, 'viktor');
+  assert.deepEqual(r.results.map((x) => x.site), ['lviv', 'tr']);
+  assert.ok(r.results.every((x) => x.sha && !x.error));
+  assert.equal(gh.commits.length, 2);
+  assert.match(gh.commits[0].message, /курс 46 → 45/);
+  assert.match(gh.commits[0].message, /Змінив: viktor/);
+  const img = gh.commits[0].paths.find((p) => p.startsWith('public/img/p/a/'));
+  assert.match(img, new RegExp(`^public/img/p/a/${code}-[0-9a-f]{10}\\.webp$`));
+  for (const repo of Object.values(repos)) {
+    assert.equal(JSON.parse(repo.files['src/data/settings.json']).rate, 45);
+    const duct = JSON.parse(repo.files['src/data/catalog.json']).categories['kanalni-kondytsionery']._all;
+    assert.equal(duct.find((m) => m.code === code).image, img.replace(/^public/, ''));
+  }
+  assert.deepEqual(saved.map((s) => s[0]), ['lviv', 'tr']);
+  // Повторне збереження тих самих змін нічого не комітить
+  const again = await store.save({ settings: { rate: 45, installPrice: 8500 } }, {}, 'viktor');
+  assert.ok(again.results.every((x) => x.unchanged));
+  assert.equal(gh.commits.length, 2);
+});
+
+test('сервер: вхід, захист від CSRF, дані, збереження', async () => {
+  const users = parseUsers(`viktor:${hashPassword('very-long-password')}`);
+  const repos = { 'o/lviv': repoWith() };
+  const store = createStore({ gh: fakeGitHub(repos), categories, targets: [{ repo: 'o/lviv', name: 'lviv' }], processImage: async (b) => b });
+  const config = { ...loadConfig({ TARGETS: 'o/lviv', ORIGIN: 'https://shop.test' }), cookieSecure: false };
+  const server = createServer(config, { store, auth: createAuth({ users }) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (path, body, headers = {}) => fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://shop.test', ...headers }, body: JSON.stringify(body) });
+  try {
+    const page = await fetch(`${base}/admin/`);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+    assert.match(page.headers.get('x-robots-tag'), /noindex/);
+    assert.equal((await fetch(`${base}/admin/api/data`)).status, 401);
+    assert.equal((await post('/admin/api/login', { login: 'viktor', password: 'nope' })).status, 401);
+    assert.equal((await post('/admin/api/login', { login: 'viktor', password: 'very-long-password' }, { Origin: 'https://evil.test' })).status, 403);
+    const ok = await post('/admin/api/login', { login: 'viktor', password: 'very-long-password' });
+    assert.equal(ok.status, 200);
+    const cookie = ok.headers.get('set-cookie');
+    assert.match(cookie, /HttpOnly; SameSite=Strict/);
+    const sid = cookie.split(';')[0];
+    const data = await (await fetch(`${base}/admin/api/data`, { headers: { Cookie: sid } })).json();
+    assert.ok(data.products.length > 100);
+    assert.equal(data.settings.rate, 46);
+    // Без правильного Origin зміни не приймаються навіть із сесією
+    assert.equal((await post('/admin/api/save', { changes: {} }, { Cookie: sid, Origin: 'https://evil.test' })).status, 403);
+    const bad = await post('/admin/api/save', { changes: { settings: { rate: -5 } } }, { Cookie: sid });
+    assert.equal(bad.status, 400);
+    assert.match((await bad.json()).error, /Курс/);
+    const saved = await post('/admin/api/save', { changes: { settings: { rate: 47, installPrice: 8500 } } }, { Cookie: sid });
+    assert.equal(saved.status, 200);
+    assert.equal(JSON.parse(repos['o/lviv'].files['src/data/settings.json']).rate, 47);
+    await post('/admin/api/logout', {}, { Cookie: sid });
+    assert.equal((await fetch(`${base}/admin/api/data`, { headers: { Cookie: sid } })).status, 401);
+  } finally {
+    server.close();
+  }
+});
+
+test('фото: лише зображення з data URL', () => {
+  assert.equal(decodeImage(`data:image/png;base64,${Buffer.from('x').toString('base64')}`).toString(), 'x');
+  assert.throws(() => decodeImage('data:text/html;base64,PGI+'), ValidationError);
+  assert.throws(() => decodeImage('https://example.com/a.png'), ValidationError);
+});

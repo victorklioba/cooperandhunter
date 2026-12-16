@@ -1,6 +1,6 @@
 # Cooper&Hunter Львів: новий сайт
 
-Новий фронтенд фірмового магазину [cooperandhunter.lviv.ua](https://cooperandhunter.lviv.ua). Статичний сайт на **Astro + Tailwind CSS**, mobile-first. Публікується на **GitHub Pages** або на **власному VPS** (nginx). Каталог береться зі знімка `src/data/catalog.json` (старий бекенд `api.cooperandhunter.lviv.ua` вимкнено), заявки з форм надсилає листом `mailer/` на VPS.
+Новий фронтенд фірмового магазину [cooperandhunter.lviv.ua](https://cooperandhunter.lviv.ua). Статичний сайт на **Astro + Tailwind CSS**, mobile-first. Публікується на **GitHub Pages** або на **власному VPS** (nginx). Каталог береться зі знімка `src/data/catalog.json` (старий бекенд `api.cooperandhunter.lviv.ua` вимкнено), заявки з форм надсилає листом `mailer/` на VPS. Товари, ціни, залишки, фото і курс змінюються в адмінці `/admin/` ([docs/ADMIN.md](docs/ADMIN.md)).
 
 - Запуск на VPS: [коротка інструкція](docs/VPS-QUICKSTART.md) і [детальна інструкція](docs/VPS.md)
 - Оновлення сайту на VPS: [docs/VPS.md, розділ 6](docs/VPS.md#6-як-оновити-сайт-на-vps)
@@ -11,7 +11,7 @@
 - Кожна сторінка (146 шт.) генерується як готовий HTML: пошуковики бачать весь контент, а не порожній `<div id="root">`.
 - Повний `sitemap-index.xml` (усі категорії, серії і моделі), `robots.txt`, `llms.txt`, canonical, Open Graph з JPG-прев'ю, JSON-LD (Product, BreadcrumbList, HVACBusiness, FAQPage, Article).
 - Адаптивний дизайн: мобільне меню, нижня панель дій (Каталог, Подзвонити, Кошик), без горизонтального скролу.
-- Ціни й наявність зі знімка `src/data/catalog.json` (кондиціонери) і `src/data/heat-pumps.json` (теплові насоси); кошик звіряє збережені ціни з `/prices.json`.
+- Ціни й наявність з `src/data/catalog.json` (кондиціонери) і `src/data/heat-pumps.json` (теплові насоси), курс і монтаж з `src/data/settings.json`; усе це редагує адмінка `admin/` ([docs/ADMIN.md](docs/ADMIN.md)). Кошик звіряє збережені ціни з `/prices.json`.
 - Кошик з кількістю товарів (localStorage). Замовлення і форма зворотного зв'язку надсилаються листом через SMTP сервісом `mailer/` на VPS ([docs/MAIL.md](docs/MAIL.md)).
 - Прибрано публічну кнопку «Log in as Admin», зайвий JS (18 МБ dev-бандл замість ~10 КБ скриптів).
 - Фото переведено у WebP, PDF-інструкції стиснуто з 327 до 75 МБ.
@@ -37,9 +37,12 @@
 
 ```
 src/data/categories.mjs   категорії і серії, мапінг на назви в API
-src/data/catalog.json     знімок каталогу (оновлюється при кожній збірці)
-src/data/heat-pumps.json  теплові насоси: моделі й ціни (грн) з cooperhunter-centre.com.ua, не з бекенду
-src/data/config.mjs       курс USD→UAH (спільний для сайту і скриптів)
+src/data/catalog.json     кондиціонери (ціни в USD або фіксовані грн, залишки), редагує адмінка
+src/data/heat-pumps.json  теплові насоси: моделі й ціни (грн), спершу з cooperhunter-centre.com.ua, далі в адмінці
+src/data/settings.json    курс USD→UAH і ціна монтажу (адмінка)
+src/data/items.mjs        спільні правила: прихований товар, ціна в грн
+src/data/config.mjs       курс для сайту і скриптів (з settings.json), адреса пошти
+admin/                    адмінка /admin/ на VPS (docs/ADMIN.md)
 src/data/faq.mjs          питання і відповіді (FAQ на головній + FAQPage)
 src/lib/                  SITE-константи (телефони, адреса), робота з каталогом
 src/pages/                сторінки: головна, каталог, товар, монтаж, сервіс, контакти, статті, кошик
@@ -96,6 +99,6 @@ sudo systemctl start cooperandhunter-build
 
 ## Налаштування
 
-- Курс USD→UAH (ціни кондиціонерів у catalog.json у доларах): `RATE` у `src/data/config.mjs` (зараз 46, як на старому сайті).
+- Курс USD→UAH (ціни кондиціонерів у catalog.json у доларах) і ціна монтажу: `src/data/settings.json`, змінюються в адмінці (вкладка «Курс і монтаж»).
 - Телефони, адреса, графік: `SITE` у `src/lib/site.ts`.
 - Нова серія: додати в `src/data/categories.mjs` (поле `api` має збігатися з `subcategory` у бекенді).

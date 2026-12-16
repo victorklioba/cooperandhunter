@@ -2,7 +2,8 @@ import raw from '../data/catalog.json';
 import heatPumps from '../data/heat-pumps.json';
 import { categories as CATS, slugify } from '../data/categories.mjs';
 export { slugify };
-import { priceUah, isAccessory } from './site';
+import { isAccessory, SITE } from './site';
+import { isVisible, uahOf } from '../data/items.mjs';
 
 export interface Spec { label: string; value: string }
 export interface Product {
@@ -32,7 +33,7 @@ export interface Product {
   minPrice?: number;
   pdf: string | null;
   image: string;
-  /** Локальний розділ (теплові насоси): ціна фіксована в грн, без звірки з бекендом. */
+  /** Локальний розділ (теплові насоси з heat-pumps.json). */
   local: boolean;
   model: string | null;
   about: AboutBlock[];
@@ -99,7 +100,7 @@ const LOCAL: Record<string, any> = { 'heat-pumps': heatPumps };
 /** Дані локального розділу в тому ж вигляді, що й з бекенду: { [seriesSlug]: models[] }. */
 function localData(key: string): Record<string, any[]> {
   const out: Record<string, any[]> = {};
-  for (const m of (LOCAL[key]?.items ?? []) as any[]) (out[m.series] ??= []).push(m);
+  for (const m of (LOCAL[key]?.items ?? []) as any[]) if (isVisible(m)) (out[m.series] ??= []).push(m);
   return out;
 }
 
@@ -124,7 +125,7 @@ export const categories: Category[] = CATS.map((c: any) => {
       apiCategory: m.category, apiSubcategory: m.subcategory,
       categorySlug: c.slug, categoryTitle: c.title,
       seriesSlug: series?.slug ?? null, seriesTitle: series?.title ?? null, seriesApi: series?.api ?? null,
-      priceUsd: m.priceUsd, price: local ? Number(m.priceUah) || 0 : priceUah(m.priceUsd), stock: m.stock, inStock: m.stock > 0,
+      priceUsd: Number(m.priceUsd) || 0, price: uahOf(m, SITE.rate), stock: m.stock, inStock: m.stock > 0,
       weight: m.weight, manufacturer: m.manufacturer,
       functions: parseLines(m.functions).filter((f) => /так/i.test(f.value)),
       specs,
@@ -147,8 +148,8 @@ export const categories: Category[] = CATS.map((c: any) => {
     all.push(p);
     return p;
   };
-  const series: Series[] = (c.series || []).map(({ match, ...s }: any) => ({ ...s, api: s.api ?? '', products: (data[s.slug] || []).map((m: any) => build(m, s)) }));
-  const flat: Product[] = c.series ? [] : (data._all || []).map((m: any) => build(m, null));
+  const series: Series[] = (c.series || []).map(({ match, ...s }: any) => ({ ...s, api: s.api ?? '', products: (data[s.slug] || []).filter(isVisible).map((m: any) => build(m, s)) }));
+  const flat: Product[] = c.series ? [] : (data._all || []).filter(isVisible).map((m: any) => build(m, null));
   const products = c.series ? series.flatMap((s) => s.products) : flat;
   return {
     slug: c.slug, title: c.title, short: c.short, legacy: c.legacy, image: c.image, description: c.description,

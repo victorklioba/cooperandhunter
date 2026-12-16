@@ -24,6 +24,7 @@ APP_DIR=/opt/cooperandhunter
 WEB_ROOT=/var/www/cooperandhunter
 ENV_FILE=/etc/cooperandhunter.env
 MAIL_ENV=/etc/cooperandhunter-mail.env
+ADMIN_ENV=/etc/cooperandhunter-admin.env
 NODE_MIN=22.23.4
 
 # Домен проксується через Cloudflare? (відповідь з заголовком server: cloudflare)
@@ -109,6 +110,16 @@ else
   echo "$MAIL_ENV вже існує, не чіпаю"
 fi
 
+if [[ ! -f "$ADMIN_ENV" ]]; then
+  # Шаблон без токена і користувачів; їх вписують вручну (див. docs/ADMIN.md). З цим файлом deploy.sh ставить адмінку.
+  sed -e "s#^ORIGIN=.*#ORIGIN=https://$DOMAIN#" "$SRC/admin.env.example" > "$ADMIN_ENV"
+  chown root:root "$ADMIN_ENV"
+  chmod 600 "$ADMIN_ENV"
+  echo "Створено $ADMIN_ENV: для адмінки впиши GITHUB_TOKEN і ADMIN_USERS (docs/ADMIN.md)"
+else
+  echo "$ADMIN_ENV вже існує, не чіпаю"
+fi
+
 step "Перша збірка (1-3 хвилини)"
 sudo -u "$APP_USER" env HOME="$APP_DIR" CONFIG="$ENV_FILE" bash "$SRC/deploy.sh"
 
@@ -153,6 +164,24 @@ else
   echo "  sudo nano $MAIL_ENV        (рядок SMTP_PASS='...')"
   echo "  sudo systemctl restart cooperandhunter-mailer"
   echo "  sudo $SRC/mail-check.sh --test-mail"
+fi
+
+step "Адмінка каталогу (/admin/)"
+systemctl enable --now cooperandhunter-admin-restart.path cooperandhunter-admin-rebuild.path
+systemctl enable cooperandhunter-admin.service
+if grep -qE '^GITHUB_TOKEN=.+' "$ADMIN_ENV" && grep -qE '^ADMIN_USERS=.+' "$ADMIN_ENV"; then
+  systemctl restart cooperandhunter-admin.service
+  sleep 2
+  if curl -fsS -o /dev/null --max-time 5 http://127.0.0.1:8789/admin/; then
+    echo "Адмінка працює: https://$DOMAIN/admin/"
+  else
+    echo "Адмінка не відповідає, дивись: journalctl -u cooperandhunter-admin -n 50"
+  fi
+else
+  echo "Адмінку ще не налаштовано. Щоб увімкнути (docs/ADMIN.md):"
+  echo "  1. sudo -u $APP_USER node $APP_DIR/admin-app/admin/passwd.mjs viktor"
+  echo "  2. sudo nano $ADMIN_ENV        (ADMIN_USERS=... і GITHUB_TOKEN=...)"
+  echo "  3. sudo systemctl restart cooperandhunter-admin"
 fi
 
 if [[ "${ENABLE_UFW:-0}" == 1 ]]; then

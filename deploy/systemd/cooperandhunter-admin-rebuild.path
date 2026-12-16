@@ -1,0 +1,11 @@
+[Unit]
+Description=Cooper&Hunter Lviv: зібрати сайт одразу після збереження в адмінці
+
+[Path]
+# Адмінка створює цей файл після коміту в GitHub (без цього зміни з'явились би з таймером pull, до 10 хв).
+# Сервіс прибирає файл на старті; якщо під час збірки зберегли ще раз, файл знову є і збірка повториться.
+PathExists=/var/lib/cooperandhunter-admin/rebuild/cooperandhunter
+Unit=cooperandhunter-admin-rebuild.service
+
+[Install]
+WantedBy=multi-user.target

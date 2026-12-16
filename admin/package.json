@@ -1,0 +1,17 @@
+{
+  "name": "cooperandhunter-admin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Адмінка каталогу: товари, ціни, залишки, фото, курс. Зберігає зміни комітом у репозиторії сайтів. Працює на VPS за nginx.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  }
+}

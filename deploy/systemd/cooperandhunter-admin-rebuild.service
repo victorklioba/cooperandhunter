@@ -1,0 +1,17 @@
+[Unit]
+Description=Cooper&Hunter Lviv: збірка після збереження в адмінці
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=cooperandhunter
+Group=cooperandhunter
+EnvironmentFile=-/etc/cooperandhunter.env
+Environment=HOME=/opt/cooperandhunter
+Environment=DEPLOY_WAIT=1
+# "+" : від root, бо файл сигналу належить сервісу адмінки
+ExecStartPre=+/bin/rm -f /var/lib/cooperandhunter-admin/rebuild/cooperandhunter
+ExecStart=/opt/cooperandhunter/src/deploy/deploy.sh --if-changed
+Nice=10
+TimeoutStartSec=30min

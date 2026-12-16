@@ -1,0 +1,9 @@
+[Unit]
+Description=Cooper&Hunter: перезапуск адмінки після оновлення коду
+
+[Path]
+# deploy.sh записує сюди версію admin/ після встановлення нової
+PathChanged=/opt/cooperandhunter/admin.version
+
+[Install]
+WantedBy=multi-user.target

@@ -47,7 +47,7 @@ export function initCart() {
       const found = items.find((i) => i.code === item.code && i.parent === item.parent);
       if (found) { found.qty += 1; Object.assign(found, item); } else items.push({ ...item, qty: 1 });
     };
-    // data-uah: фіксована ціна в грн (теплові насоси з локального файлу, без курсу)
+    // data-uah: ціна в грн, як на сайті (за курсом на момент збірки або фіксована)
     add({ code: Number(d.code), name: d.name!, priceUsd: Number(d.price), uah: d.uah ? Number(d.uah) : undefined, image: d.image!, url: d.url! });
     if (d.withInstall) {
       add({ code: 0, parent: Number(d.code), name: `Стандартний монтаж: ${d.name}`, priceUsd: 0, uah: Number(d.withInstall), image: '/img/site/install.webp', url: '/installation/' });

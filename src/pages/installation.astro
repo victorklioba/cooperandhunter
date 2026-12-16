@@ -1,6 +1,7 @@
 ---
 import Page from '../layouts/Page.astro';
 import { SITE, url } from '../lib/site';
+import { INSTALL_PRICE_TEXT } from '../data/install.mjs';
 const steps = [
   { t: 'Консультація і замір', d: 'Підбираємо потужність під площу, сторону світу та кількість людей у приміщенні.' },
   { t: 'Узгодження траси', d: 'Визначаємо місця блоків і маршрут магістралі, рахуємо точну вартість.' },
@@ -8,11 +9,11 @@ const steps = [
   { t: 'Запуск і гарантія', d: 'Перевіряємо роботу у всіх режимах, пояснюємо керування, оформлюємо гарантію.' },
 ];
 ---
-<Page title="Монтаж кондиціонерів Cooper&Hunter у Львові: ціна від 8500 грн" h1="Монтаж кондиціонерів Cooper&Hunter" crumb="Монтаж" description="Професійний монтаж кондиціонерів Cooper&Hunter у Львові та області. Стандартний монтаж (09, 12) 8500 грн. Гарантія 2 роки, розширена до 5 років." eyebrow="Монтаж і гарантія" lead="Штатні сертифіковані спеціалісти з багаторічним досвідом і тільки товстостінна мідна труба європейських виробників.">
+<Page title={`Монтаж кондиціонерів Cooper&Hunter у Львові: ціна від ${INSTALL_PRICE_TEXT}`} h1="Монтаж кондиціонерів Cooper&Hunter" crumb="Монтаж" description={`Професійний монтаж кондиціонерів Cooper&Hunter у Львові та області. Стандартний монтаж (09, 12) ${INSTALL_PRICE_TEXT}. Гарантія 2 роки, розширена до 5 років.`} eyebrow="Монтаж і гарантія" lead="Штатні сертифіковані спеціалісти з багаторічним досвідом і тільки товстостінна мідна труба європейських виробників.">
   <div class="grid grid-cols-1 border-y border-ink lg:grid-cols-3">
     <div class="py-8 lg:pr-10">
       <p class="eyebrow">Стандартний монтаж, моделі 09 і 12</p>
-      <p class="mono mt-4 text-5xl font-medium">8 500 <span class="text-2xl">грн</span></p>
+      <p class="mono mt-4 text-5xl font-medium">{INSTALL_PRICE_TEXT.replace(/ грн$/, '')} <span class="text-2xl">грн</span></p>
       <ul class="mt-5 space-y-1.5 text-[15px] text-ink-2">
         <li>3 метри траси</li><li>1 отвір у стіні</li><li>Пара кронштейнів</li><li>Зовнішній блок під вікном</li>
       </ul>
