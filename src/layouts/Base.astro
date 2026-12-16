@@ -76,8 +76,8 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
       gtag('js', new Date());
       gtag('config', gaId);
     </script>
-    <script is:inline define:vars={{ base: import.meta.env.BASE_URL, api: SITE.api, mail: SITE.mail, rate: SITE.rate }}>
-      window.CH = { base: base.replace(/\/$/, ''), api, mail, rate };
+    <script is:inline define:vars={{ base: import.meta.env.BASE_URL, mail: SITE.mail, rate: SITE.rate }}>
+      window.CH = { base: base.replace(/\/$/, ''), mail, rate };
     </script>
   </head>
   <body class="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
@@ -211,7 +211,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
       <div class="border-t border-white/10">
         <div class="container-x flex flex-col gap-2 py-5 text-[12px] text-[#93a1bd] sm:flex-row sm:justify-between">
           <span>© {new Date().getFullYear()} Cooper&Hunter Львів, Еко-СТ</span>
-          <span>Ціни в гривнях, наявність оновлюється щодня</span>
+          <span>Ціни в гривнях, наявність уточнюйте в менеджера</span>
         </div>
       </div>
     </footer>

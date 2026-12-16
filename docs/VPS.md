@@ -4,7 +4,7 @@
 
 ## 1. Як це працює
 
-Сайт статичний: Astro під час збірки бере каталог з бекенду `api.cooperandhunter.lviv.ua` і генерує готові HTML-сторінки (146 сторінок, ~140 сторінок-переадресацій зі старих URL, ~94 МБ разом з фото і PDF). На VPS не працює жоден Node-сервер: nginx просто віддає файли з папки.
+Сайт статичний: Astro під час збірки бере каталог зі знімка `src/data/catalog.json` у репозиторії (старий бекенд `api.cooperandhunter.lviv.ua` вимкнено) і генерує готові HTML-сторінки (146 сторінок, ~140 сторінок-переадресацій зі старих URL, ~94 МБ разом з фото і PDF). На VPS не працює жоден Node-сервер: nginx просто віддає файли з папки.
 
 ```
 GitHub (main) ──git fetch──> /opt/cooperandhunter/src ──npm run build──> dist/
@@ -13,7 +13,6 @@ GitHub (main) ──git fetch──> /opt/cooperandhunter/src ──npm run buil
                          /var/www/cooperandhunter/current ──> (symlink на останню версію)
                                                                           │
                                                        nginx :80/:443 ──> відвідувач
-Браузер ──(ціни наживо, кошик)──> api.cooperandhunter.lviv.ua (бекенд, без змін)
 Браузер ──(заявки з форм)──> nginx /api/mail/ ──> mailer (127.0.0.1:8787) ──SMTP──> пошта
 ```
 
@@ -69,7 +68,7 @@ npm-залежності проєкту (ставляться автоматич
 - SSH-доступ до VPS користувачем з `sudo`.
 - Доступ до DNS домену `cooperandhunter.lviv.ua` (панель реєстратора або Cloudflare).
 - Email для Let's Encrypt (на нього приходять попередження про закінчення сертифіката).
-- Доступ з VPS до `github.com`, `registry.npmjs.org`, `deb.nodesource.com`, `api.cooperandhunter.lviv.ua` і до SMTP-сервера пошти (`smtppro.zoho.eu`, порт 465).
+- Доступ з VPS до `github.com`, `registry.npmjs.org`, `deb.nodesource.com` і до SMTP-сервера пошти (`smtppro.zoho.eu`, порт 465).
 - GitHub-токени не потрібні: репозиторій публічний, код береться через HTTPS.
 
 ## 3. Підготовка DNS
@@ -81,8 +80,6 @@ npm-залежності проєкту (ставляться автоматич
 | A | `@` (cooperandhunter.lviv.ua) | IPv4 сервера |
 | A | `www` | IPv4 сервера |
 | AAAA | `@`, `www` | IPv6 сервера (якщо є, інакше не створюй) |
-
-Запис `api.cooperandhunter.lviv.ua` **не змінюй**: на ньому працює бекенд.
 
 Якщо домен раніше налаштовували під GitHub Pages (CNAME на `victorklioba.github.io`), заміни ці записи на A-записи VPS.
 
@@ -98,19 +95,7 @@ npm-залежності проєкту (ставляться автоматич
 2. **Перший сертифікат** отримуй із сірою хмаркою (DNS only) на `@` і `www`: так Let's Encrypt напряму бачить сервер. Після `certbot` поверни помаранчеву хмарку. Подальші продовження сертифіката працюють і через проксі.
 3. Після зміни режиму SSL: **Caching → Configuration → Purge Everything**, бо Cloudflare кешує редиректи до 4 годин.
 
-**Увага: режим SSL діє на весь домен, разом з `api.cooperandhunter.lviv.ua`.** Якщо бекенд на сервері доступний лише по HTTP (порт 80), після переключення на Full (strict) Cloudflare піде до нього на порт 443, і nginx віддасть інший сайт або 404. Тоді замовлення з кошика падають з помилкою "Не вдалося надіслати замовлення", а живі ціни не оновлюються. Два виходи:
-
-- швидко: Rules → Configuration Rules → Create rule, умова `Hostname equals api.cooperandhunter.lviv.ua`, SSL: **Flexible**, Deploy. Для `api` усе працює як раніше, основний сайт лишається на Full (strict);
-- як слід: видати сертифікат і для `api`, якщо його блок є в nginx на цьому сервері: `sudo certbot --nginx -d api.cooperandhunter.lviv.ua` (без `--redirect`), потім прибрати правило.
-
-Перевірка API після будь-яких змін у Cloudflare:
-
-```bash
-curl -s -X POST https://api.cooperandhunter.lviv.ua/api/v1/getModels \
-  -H 'Content-Type: application/json' -d '{"subcategory":"Vital"}' | head -c 200
-```
-
-Має повернутись JSON з `"success":true`, а не HTML.
+**Увага: режим SSL діє на весь домен.** Піддомени, у яких на сервері немає HTTPS, після переключення на Full (strict) перестануть працювати: дай їм сертифікат (`sudo certbot --nginx -d <піддомен>.cooperandhunter.lviv.ua`) або Configuration Rule з SSL Flexible для цього піддомену.
 
 `setup-vps.sh` сам помічає Cloudflare і наприкінці перевіряє, чи немає петлі редиректів.
 
@@ -198,7 +183,7 @@ sudo certbot --nginx -d cooperandhunter.lviv.ua -d www.cooperandhunter.lviv.ua -
 | Що сталося | Що зробити |
 |---|---|
 | Зміни в коді змерджено в `main` | нічого, сайт оновиться сам за ~10 хв; щоб одразу: [6.2](#62-оновити-зараз) |
-| Треба оновити ціни й наявність | нічого, щодня о 05:00 UTC; щоб одразу: [6.2](#62-оновити-зараз) |
+| Треба оновити ціни й наявність | змінити `src/data/catalog.json` або `heat-pumps.json` і закомітити в `main` |
 | Змінилися файли в `deploy/` (nginx, systemd, скрипти) | [6.4](#64-оновити-налаштування-сервера) |
 | Змінив `/etc/cooperandhunter.env` | [6.2](#62-оновити-зараз) |
 | Робив відкат, а тепер `main` виправлено | [6.5](#65-зняти-паузу-після-відкату) |
@@ -208,10 +193,10 @@ sudo certbot --nginx -d cooperandhunter.lviv.ua -d www.cooperandhunter.lviv.ua -
 
 | Подія | Що відбувається | Механізм |
 |---|---|---|
-| Щодня о 05:00 UTC (07:00 за Києвом взимку) | повна збірка зі свіжими цінами і наявністю | `cooperandhunter-build.timer` |
+| Щодня о 05:00 UTC (07:00 за Києвом взимку) | повна збірка (страховка, якщо пропущено коміт) | `cooperandhunter-build.timer` |
 | Новий коміт у `main` | збірка протягом ~10 хвилин | `cooperandhunter-pull.timer` перевіряє GitHub кожні 10 хв |
 
-Ціни й наявність додатково оновлюються в браузері при відкритті сторінки, тож щоденна збірка потрібна для пошуковиків і швидкого першого показу. Якщо API бекенду під час збірки недоступне, береться останній вдалий знімок каталогу, і сайт усе одно збирається.
+Ціни й наявність беруться лише зі знімка `src/data/catalog.json` (кондиціонери, USD за курсом `RATE`) і `src/data/heat-pumps.json` (теплові насоси, грн). Щоб змінити ціну, зміни файл і зроби коміт у `main`.
 
 ### 6.2. Оновити зараз
 
@@ -290,7 +275,7 @@ sudo certbot renew --dry-run
 
 Сертифікат Let's Encrypt діє 90 днів і продовжується автоматично (`certbot.timer`).
 
-Конфіг nginx віддає заголовки безпеки, зокрема HSTS і Content-Security-Policy. CSP дозволяє лише сам сайт, бекенд каталогу, Google Analytics, карту Google і YouTube. Якщо додаєш на сайт новий зовнішній сервіс (чат, піксель, віджет), допиши його домен у `Content-Security-Policy` в `deploy/nginx/cooperandhunter.conf`, інакше браузер його заблокує.
+Конфіг nginx віддає заголовки безпеки, зокрема HSTS і Content-Security-Policy. CSP дозволяє лише сам сайт, Google Analytics, карту Google і YouTube. Якщо додаєш на сайт новий зовнішній сервіс (чат, піксель, віджет), допиши його домен у `Content-Security-Policy` в `deploy/nginx/cooperandhunter.conf`, інакше браузер його заблокує.
 
 Після оновлення скриптів у репозиторії (`deploy/systemd`, `deploy/nginx`) перезапусти `setup-vps.sh`, див. [6.4](#64-оновити-налаштування-сервера).
 
@@ -302,7 +287,6 @@ sudo certbot renew --dry-run
 | `BASE_PATH` | `/` | шлях сайту на домені (на VPS завжди `/`) |
 | `REPO_URL` | GitHub-репозиторій | звідки брати код |
 | `BRANCH` | `main` | яку гілку публікувати |
-| `CH_API` | `https://api.cooperandhunter.lviv.ua/api/v1` | бекенд каталогу |
 | `KEEP_RELEASES` | `5` | скільки версій зберігати для відкату |
 
 Після зміни: `sudo systemctl start cooperandhunter-build`.
@@ -319,14 +303,14 @@ Workflow `.github/workflows/deploy.yml` і далі публікує копію 
 | Симптом | Причина і рішення |
 |---|---|
 | "Забагато переспрямувань" / `ERR_TOO_MANY_REDIRECTS`, `curl -I https://домен/` дає 301 на ту саму адресу | Cloudflare у режимі SSL Flexible. Переключи SSL/TLS → Overview → Full (strict) і зроби Purge Everything (див. розділ 3). Перевіряй у приватній вкладці. |
-| Сайт працює, але кошик пише "Не вдалося надіслати замовлення", `https://api.cooperandhunter.lviv.ua/` показує інший сайт або 404 | Режим SSL Full (strict) зачепив `api`, у якого на сервері немає HTTPS. Див. "Увага" в розділі 3: Configuration Rule з SSL Flexible для `api` або сертифікат для `api`. |
+| Кошик пише "Не вдалося надіслати замовлення" | Не працює поштовий сервіс: `sudo /opt/cooperandhunter/src/deploy/mail-check.sh`, `journalctl -u cooperandhunter-mailer -n 50` (див. docs/MAIL.md). |
 | Помилка Cloudflare 526 або 525 | Cloudflare у Full (strict), а на сервері немає дійсного сертифіката. Тимчасово сіра хмарка, `sudo certbot --nginx -d cooperandhunter.lviv.ua -d www.cooperandhunter.lviv.ua --redirect`, потім знову помаранчева. |
 | `Помилка: у /etc/nginx вже є сайт з доменом` | На сервері вже налаштований інший сайт з цим доменом (наприклад, старий). Перевір `grep -rn cooperandhunter.lviv.ua /etc/nginx`, вимкни старий конфіг або запусти з `FORCE=1`. |
 | certbot: `Timeout during connect` / `NXDOMAIN` | DNS ще не оновився або порт 80 закритий у фаєрволі хостера. Перевір `dig +short`, відкрий 80/443 у панелі хостера і повтори команду certbot. |
 | Збірка падає з `JavaScript heap out of memory` або процес вбито | Мало RAM. Перевір `free -h`, додай swap (скрипт робить це сам при RAM < 1,8 ГБ). |
 | `npm ci` падає на `sharp` | Немає доступу до GitHub/npm або незвичайна архітектура. Перевір мережу з сервера: `curl -I https://registry.npmjs.org`. |
 | `Unsupported engine` / помилка Astro про версію Node | Старий Node з репозиторію Ubuntu. Встанови з NodeSource (див. розділ 4Б), `node -v` має бути ≥ 22.23.4. |
-| Сайт відкривається, але ціни "0" або старі | Бекенд недоступний з VPS. Перевір `curl -X POST https://api.cooperandhunter.lviv.ua/api/v1/getModels -H 'Content-Type: application/json' -d '{"subcategory":"Vital"}'`. |
+| Ціни на сайті не ті | Ціни беруться лише зі знімка `src/data/catalog.json` у репозиторії (старий бекенд вимкнено). Зміни ціни там, після коміту в main сайт оновиться за 10 хвилин. |
 | Зміни з GitHub не з'являються | `journalctl -u cooperandhunter-pull -n 50`; часто це помилка збірки, сайт тоді лишається на попередній версії. |
 | 403/404 на всьому сайті | Немає жодної збірки: `ls -l /var/www/cooperandhunter/current`, запусти `sudo systemctl start cooperandhunter-build`. |
 
@@ -338,7 +322,7 @@ deploy/deploy.sh                       збірка і атомарна публ
 deploy/rollback.sh                     відкат на попередню версію
 deploy/cooperandhunter.env.example     приклад /etc/cooperandhunter.env
 deploy/nginx/cooperandhunter.conf      конфіг nginx (кеш, gzip, заголовки безпеки, www → без www)
-deploy/systemd/cooperandhunter-build.* щоденна повна збірка о 05:00 UTC
+deploy/systemd/cooperandhunter-build.* щоденна повна збірка о 05:00 UTC (страховка)
 deploy/systemd/cooperandhunter-pull.*  перевірка нових комітів кожні 10 хв
 deploy/systemd/cooperandhunter-mailer* пошта для заявок і її перезапуск після оновлення
 deploy/mail.env.example                приклад /etc/cooperandhunter-mail.env (без пароля)

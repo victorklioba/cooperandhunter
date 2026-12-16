@@ -83,7 +83,6 @@ SITE_URL=https://$DOMAIN
 BASE_PATH=/
 REPO_URL=$REPO_URL
 BRANCH=$BRANCH
-CH_API=https://api.cooperandhunter.lviv.ua/api/v1
 KEEP_RELEASES=5
 CONF
   echo "Створено"
@@ -114,8 +113,7 @@ step "Перша збірка (1-3 хвилини)"
 sudo -u "$APP_USER" env HOME="$APP_DIR" CONFIG="$ENV_FILE" bash "$SRC/deploy.sh"
 
 step "nginx"
-# Адресу бекенду (api.cooperandhunter.lviv.ua у CSP) не чіпаємо, міняємо лише домен сайту
-sed -e 's/api\.cooperandhunter\.lviv\.ua/@CH_API_HOST@/g' -e "s/cooperandhunter\.lviv\.ua/$DOMAIN/g" -e 's/@CH_API_HOST@/api.cooperandhunter.lviv.ua/g' \
+sed -e "s/cooperandhunter\.lviv\.ua/$DOMAIN/g" \
   "$SRC/nginx/cooperandhunter.conf" > /etc/nginx/sites-available/cooperandhunter.conf
 ln -sfn /etc/nginx/sites-available/cooperandhunter.conf /etc/nginx/sites-enabled/cooperandhunter.conf
 # Стандартна сторінка "Welcome to nginx" не потрібна. Але часто в default дописують інші
@@ -195,8 +193,8 @@ if [[ "$https_check" == "301 https://$DOMAIN/" ]]; then
   if behind_cloudflare; then
     echo "Причина: Cloudflare у режимі SSL 'Flexible' ходить на сервер по HTTP, а nginx перенаправляє на HTTPS."
     echo "Виправлення: Cloudflare → SSL/TLS → Overview → Full (strict), потім Caching → Configuration → Purge Everything."
-    echo "Увага: цей режим діє на весь домен. Піддомени без HTTPS на сервері (наприклад api) після цього"
-    echo "перестануть працювати: дай їм сертифікат (certbot --nginx -d api.$DOMAIN) або Configuration Rule з SSL Flexible."
+    echo "Увага: цей режим діє на весь домен. Піддомени без HTTPS на сервері після цього перестануть працювати:"
+    echo "дай їм сертифікат (certbot --nginx -d <піддомен>.$DOMAIN) або Configuration Rule з SSL Flexible."
   fi
 else
   echo "https://$DOMAIN/ відповідає: ${https_check:-немає відповіді}"

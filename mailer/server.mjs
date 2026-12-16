@@ -5,6 +5,7 @@
 //   SMTP_HOST, SMTP_PORT (465 або 587), SMTP_SECURE (true для 465), SMTP_USER, SMTP_PASS,
 //   MAIL_FROM, MAIL_TO (кілька адрес через кому), SITE_URL, ALLOWED_ORIGINS, SITE_LABEL, PORT
 import http from 'node:http';
+import { readFileSync, statSync } from 'node:fs';
 import nodemailer from 'nodemailer';
 import { validate, compose, rateLimiter } from './lib.mjs';
 
@@ -38,6 +39,24 @@ export function loadConfig(env = process.env) {
       socketTimeout: 30_000,
     },
     rate: { max: Number(env.RATE_MAX || 5), maxTotal: Number(env.RATE_MAX_TOTAL || 60) },
+    // prices.json зібраного сайту: звірка цін у листі (systemd задає шлях до /var/www/.../current/prices.json)
+    pricesFile: env.PRICES_FILE || '',
+  };
+}
+
+/** Читає prices.json, перечитує лише після зміни файлу (нова збірка сайту). Без файлу звірки немає. */
+export function pricesLoader(file) {
+  let cache = null, mtime = 0;
+  return function load() {
+    if (!file) return null;
+    try {
+      const m = statSync(file).mtimeMs;
+      if (m !== mtime) { cache = JSON.parse(readFileSync(file, 'utf8')); mtime = m; }
+      return cache;
+    } catch (e) {
+      console.error(`prices: ${e?.code || e?.message || e}`);
+      return null;
+    }
   };
 }
 
@@ -47,6 +66,7 @@ export function isConfigured(c) {
 
 export function createServer(c = loadConfig(), transport = isConfigured(c) ? nodemailer.createTransport(c.smtp) : null) {
   const allow = rateLimiter(c.rate);
+  const prices = pricesLoader(c.pricesFile);
 
   return http.createServer(async (req, res) => {
     const origin = req.headers.origin;
@@ -104,7 +124,7 @@ export function createServer(c = loadConfig(), transport = isConfigured(c) ? nod
     const ip = String(req.headers['x-real-ip'] || req.socket.remoteAddress || '');
     if (!allow(ip)) return send(429, { success: false, error: 'rate_limited' });
 
-    const { subject, text } = compose(kind, v.data, { label: c.label, site: c.site });
+    const { subject, text } = compose(kind, v.data, { label: c.label, site: c.site, prices: prices() });
     try {
       await transport.sendMail({
         from: c.from,

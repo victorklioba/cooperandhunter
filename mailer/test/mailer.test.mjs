@@ -1,7 +1,10 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { SMTPServer } from 'smtp-server';
-import { createServer, loadConfig } from '../server.mjs';
+import { createServer, loadConfig, pricesLoader } from '../server.mjs';
+import { writeFileSync, mkdtempSync, utimesSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { validate, compose, rateLimiter } from '../lib.mjs';
 
 const inbox = [];
@@ -123,4 +126,40 @@ test('без SMTP відповідає 503', async () => {
   const r = await fetch(`http://127.0.0.1:${s.address().port}/api/mail/backcall`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://shop.example' }, body: '{}' });
   assert.equal(r.status, 503);
   s.close();
+});
+
+test('звірка цін з каталогом сайту позначає розбіжності', () => {
+  const prices = { install: 8500, items: { 4512: 21000, 777: 15000 } };
+  const items = [
+    { name: 'Кондиціонер CH-S09', code: '4512', qty: 1, price: 21000 },
+    { name: 'Кондиціонер дешевше', code: '777', qty: 1, price: 100 },
+    { name: 'Невідомий', code: '999', qty: 1, price: 5000 },
+    { name: 'Стандартний монтаж: CH-S09', code: '', qty: 1, price: 1 },
+  ];
+  const { text } = compose('order', { orderId: 'x1', name: 'А', phone: '+380671234567', email: '', message: '', items }, { prices });
+  assert.equal((text.match(/УВАГА/g) || []).length, 3);
+  assert.match(text, /на сайті зараз 15 000 грн/);
+  assert.match(text, /на сайті зараз 8 500 грн/);
+  assert.match(text, /немає в каталозі/);
+  const plain = compose('order', { orderId: 'x1', name: 'А', phone: '+380671234567', email: '', message: '', items }, {});
+  assert.doesNotMatch(plain.text, /УВАГА/);
+});
+
+test('позначка сайту з повідомлення потрапляє в тему, якщо SITE_LABEL порожній', () => {
+  const d = { name: 'Іван', phone: '+380671234567', email: '', message: '[Сайт: Тернопіль]\nПередзвоніть' };
+  assert.match(compose('backcall', d).subject, /^\[Сайт: Тернопіль\] Запит на дзвінок/);
+  assert.match(compose('backcall', { ...d, message: 'Просто текст [Сайт: X]' }).subject, /^Запит на дзвінок/);
+  assert.match(compose('backcall', d, { label: '[Сайт: Львів]' }).subject, /^\[Сайт: Львів\] /);
+});
+
+test('prices.json перечитується після нової збірки, без файлу звірки немає', () => {
+  const f = join(mkdtempSync(join(tmpdir(), 'prices-')), 'prices.json');
+  const load = pricesLoader(f);
+  assert.equal(load(), null);
+  writeFileSync(f, JSON.stringify({ install: 8500, items: { 1: 100 } }));
+  assert.equal(load().items[1], 100);
+  writeFileSync(f, JSON.stringify({ install: 8500, items: { 1: 200 } }));
+  utimesSync(f, new Date(), new Date(Date.now() + 5000));
+  assert.equal(load().items[1], 200);
+  assert.equal(pricesLoader('')(), null);
 });
