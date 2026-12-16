@@ -3,10 +3,12 @@
 // у репозиторії сайтів на GitHub (Львів і Тернопіль), після чого VPS збирає сайти.
 //
 // Налаштування в оточенні (на VPS: /etc/cooperandhunter-admin.env, див. deploy/admin.env.example):
-//   ADMIN_USERS     логін:хеш через кому (хеш: node admin/passwd.mjs)
+//   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET  вхід через Google (OAuth-клієнт Web application)
+//   ADMIN_EMAILS    email через кому, кому дозволено вхід через Google
+//   ADMIN_USERS     (необов'язково, запасний вхід) логін:хеш через кому (хеш: node admin/passwd.mjs)
 //   GITHUB_TOKEN    fine-grained token, Contents: Read and write на репозиторії з TARGETS
 //   TARGETS         owner/repo:/var/www/<сайт> через кому, перший основний
-//   ORIGIN          адреса сайту, з якої відкривають адмінку (перевірка Origin)
+//   ORIGIN          адреси сайтів, з яких відкривають адмінку, через кому (перевірка Origin)
 //   REBUILD_DIR     куди писати сигнал на збірку (systemd *.path)
 //   PORT, HOST, BRANCH, COOKIE_SECURE
 import http from 'node:http';
@@ -14,6 +16,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { createAuth, parseUsers } from './lib/auth.mjs';
+import { createGoogleLogin, parseEmails } from './lib/google.mjs';
 import { github } from './lib/github.mjs';
 import { createStore } from './lib/store.mjs';
 import { ValidationError } from './lib/catalog.mjs';
@@ -23,6 +26,7 @@ const MAX_LOGIN = 4 * 1024;
 const MAX_SAVE = 30 * 1024 * 1024;
 const MAX_IMAGE = 8 * 1024 * 1024;
 const COOKIE = 'ch_admin';
+const OAUTH_COOKIE = 'ch_admin_oauth';
 
 export function loadConfig(env = process.env) {
   const targets = String(env.TARGETS || 'victorklioba/cooperandhunter:/var/www/cooperandhunter')
@@ -34,8 +38,10 @@ export function loadConfig(env = process.env) {
   return {
     port: Number(env.PORT || 8789),
     host: env.HOST || '127.0.0.1',
-    origin: (env.ORIGIN || 'https://cooperandhunter.lviv.ua').replace(/\/$/, ''),
+    // Адмінку можна відкривати на кількох доменах (Львів, Тернопіль): той самий сервіс за nginx кожного сайту
+    origins: String(env.ORIGIN || 'https://cooperandhunter.lviv.ua').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean),
     users: parseUsers(env.ADMIN_USERS),
+    google: { clientId: env.GOOGLE_CLIENT_ID || '', clientSecret: env.GOOGLE_CLIENT_SECRET || '', emails: parseEmails(env.ADMIN_EMAILS) },
     token: env.GITHUB_TOKEN || '',
     branch: env.BRANCH || 'main',
     targets,
@@ -89,7 +95,9 @@ export function decodeImage(dataUrl) {
 
 const STATIC = { '/admin/': ['index.html', 'text/html; charset=utf-8'], '/admin/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/admin/app.css': ['app.css', 'text/css; charset=utf-8'] };
 
-export function createServer(config, { store, auth, deployed = async () => ({}) }) {
+export function createServer(config, { store, auth, google = null, deployed = async () => ({}) }) {
+  const secure = config.cookieSecure ? '; Secure' : '';
+  const sessionCookie = (t) => `${COOKIE}=${t}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=43200${secure}`;
   const staticCache = new Map();
   return http.createServer(async (req, res) => {
     try {
@@ -103,11 +111,36 @@ export function createServer(config, { store, auth, deployed = async () => ({}) 
         return send(res, 200, staticCache.get(file), { 'Content-Type': type });
       }
       if (path === '/admin') return send(res, 301, '', { Location: '/admin/' });
+      // Вхід через Google: /admin/auth/google -> Google -> /admin/auth/google/callback
+      if (path === '/admin/auth/google' && req.method === 'GET') {
+        if (!google?.enabled) return send(res, 302, '', { Location: '/admin/?error=google-off' });
+        // Повертаємось на той самий домен (у Google Cloud мають бути зареєстровані адреси обох)
+        const origin = config.origins.find((o) => new URL(o).host === req.headers.host) ?? config.origins[0];
+        const { url: to, state } = google.start(`${origin}/admin/auth/google/callback`);
+        // Lax: cookie має повернутися разом із переходом з accounts.google.com
+        return send(res, 302, '', { Location: to, 'Set-Cookie': `${OAUTH_COOKIE}=${state}; Path=/admin/auth; HttpOnly; SameSite=Lax; Max-Age=600${secure}` });
+      }
+      if (path === '/admin/auth/google/callback' && req.method === 'GET') {
+        const clear = `${OAUTH_COOKIE}=; Path=/admin/auth; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
+        if (!google?.enabled) return send(res, 302, '', { Location: '/admin/?error=google-off', 'Set-Cookie': clear });
+        if (url.searchParams.get('error')) return send(res, 302, '', { Location: '/admin/?error=cancelled', 'Set-Cookie': clear });
+        try {
+          const email = await google.finish({ code: url.searchParams.get('code'), state: url.searchParams.get('state'), cookieState: cookies(req)[OAUTH_COOKIE] });
+          const t = auth.startSession(email, email.split('@')[0]);
+          return send(res, 302, '', { Location: '/admin/', 'Set-Cookie': [clear, sessionCookie(t)] });
+        } catch (e) {
+          console.warn(`google login: ${e.message}`);
+          return send(res, 302, '', { Location: `/admin/?error=${e.code || 'google'}`, 'Set-Cookie': clear });
+        }
+      }
+      if (path === '/admin/api/methods' && req.method === 'GET') {
+        return send(res, 200, { google: Boolean(google?.enabled), password: config.users.size > 0 });
+      }
       if (!path.startsWith('/admin/api/')) return send(res, 404, 'Not found');
 
       // Захист від CSRF: запити зі змінами лише з нашого сайту і лише JSON
       if (req.method === 'POST') {
-        if (req.headers.origin !== config.origin) return send(res, 403, { error: 'Невірне джерело запиту' });
+        if (!config.origins.includes(req.headers.origin)) return send(res, 403, { error: 'Невірне джерело запиту' });
         if (!String(req.headers['content-type'] || '').startsWith('application/json')) return send(res, 415, { error: 'Потрібен JSON' });
       }
 
@@ -120,8 +153,7 @@ export function createServer(config, { store, auth, deployed = async () => ({}) 
         try { body = JSON.parse((await readBody(req, MAX_LOGIN)).toString('utf8')); } catch { return send(res, 400, { error: 'Невірний запит' }); }
         const t = auth.login(body.login, body.password, ip);
         if (!t) return send(res, 401, { error: 'Невірний логін або пароль' });
-        const secure = config.cookieSecure ? '; Secure' : '';
-        return send(res, 200, { user: auth.session(t).user }, { 'Set-Cookie': `${COOKIE}=${t}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=43200${secure}` });
+        return send(res, 200, { user: auth.session(t).user }, { 'Set-Cookie': sessionCookie(t) });
       }
       if (path === '/admin/api/logout' && req.method === 'POST') {
         auth.logout(token);
@@ -143,7 +175,8 @@ export function createServer(config, { store, auth, deployed = async () => ({}) 
           if (!/^[\w-]{1,40}$/.test(id)) return send(res, 400, { error: 'Невірний запит' });
           uploads[id] = decodeImage(dataUrl);
         }
-        const result = await store.save(body.changes || {}, uploads, session.user);
+        // У коміти (публічний репозиторій) йде лише ім'я без домену пошти
+        const result = await store.save(body.changes || {}, uploads, session.label || session.user);
         const failed = result.results.filter((r) => r.error);
         return send(res, failed.length === result.results.length ? 502 : 200, result);
       }
@@ -171,7 +204,10 @@ export function deployedReader(targets) {
 
 async function main() {
   const config = loadConfig();
-  if (!config.users.size) throw new Error('ADMIN_USERS не задано: додай користувача (node admin/passwd.mjs)');
+  const google = createGoogleLogin(config.google);
+  if (!google.enabled && !config.users.size) {
+    throw new Error('Немає способу входу: задай GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET і ADMIN_EMAILS (або ADMIN_USERS), див. docs/ADMIN.md');
+  }
   const { default: sharp } = await import('sharp');
   const { categories } = await import('../src/data/categories.mjs');
   const store = createStore({
@@ -191,7 +227,7 @@ async function main() {
     },
   });
   const auth = createAuth({ users: config.users });
-  createServer(config, { store, auth, deployed: deployedReader(config.targets) })
+  createServer(config, { store, auth, google, deployed: deployedReader(config.targets) })
     .listen(config.port, config.host, () => console.log(`admin: http://${config.host}:${config.port}/admin/ (${config.targets.map((t) => t.repo).join(', ')})`));
 }
 
