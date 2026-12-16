@@ -3,8 +3,8 @@ title: 'Опалення кондиціонером взимку: 8 порад, 
 description: 'Як гріти квартиру кондиціонером узимку: яку температуру ставити, чому не вимикати на ніч, що робити зі снігом на зовнішньому блоці і яку серію обрати.'
 excerpt: 'Яку температуру ставити, чи вимикати на ніч, що робити з льодом на зовнішньому блоці і коли кондиціонера вже замало.'
 date: 2026-12-16
-image: /img/site/showroom-wall.webp
-imageAlt: 'Настінні кондиціонери Cooper&Hunter у салоні'
+image: /img/articles/kondytsionery-vzymku.webp
+imageAlt: "Настінні кондиціонери Cooper&Hunter"
 category: nastinni-kondytsionery
 series: [arctic, daytona, supreme-continental, majesty, vip, supreme]
 ---

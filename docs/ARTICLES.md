@@ -13,7 +13,7 @@ description: 'Опис для Google, 120-160 символів: про що ст
 excerpt: 'Анонс на 1-2 речення для картки статті.'
 date: 2026-12-23
 # updated: 2027-03-01   (дата суттєвого оновлення)
-image: /img/site/showroom-wall.webp   # будь-яке фото з public/
+image: /img/articles/nazva.webp   # фото в public/img/articles/ (є на обох сайтах)
 imageAlt: 'Що на фото'
 category: nastinni-kondytsionery      # необов'язково: під статтею покажуться моделі з цього розділу
 series: [arctic, daytona]             # необов'язково: тільки ці серії
