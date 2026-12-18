@@ -43,11 +43,23 @@ const num = (v) => {
 };
 
 async function api(path, body) {
-  const res = await fetch(API + path, body
-    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' }
-    : { credentials: 'same-origin' });
+  let res;
+  try {
+    // Без відповіді за 60 с (сервер адмінки не працює) показуємо помилку, а не вічне «Завантаження»
+    res = await fetch(API + path, {
+      ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+      credentials: 'same-origin',
+      signal: AbortSignal.timeout(path === '/save' ? 180_000 : 60_000),
+    });
+  } catch {
+    throw new Error('Сервер адмінки не відповідає. Перевір інтернет і спробуй ще раз за хвилину.');
+  }
   let json = {};
   try { json = await res.json(); } catch { /* не JSON */ }
+  if (res.status === 403 && json.code === 'origin') {
+    throw new Error(`Адреса ${location.origin} не дозволена в налаштуваннях сервера (рядок ORIGIN у /etc/cooperandhunter-admin.env). Поки це не виправлено, відкривай https://cooperandhunter.lviv.ua/admin/`);
+  }
+  if (res.status >= 500 && !json.error && !json.results) throw new Error(`Сервер адмінки не працює (помилка ${res.status}). Спробуй за хвилину.`);
   if (res.status === 401 && path !== '/login') {
     state.user = null;
     render();
@@ -596,7 +608,7 @@ window.addEventListener('beforeunload', (e) => {
 });
 
 (async () => {
-  try { state.methods = await api('/methods'); } catch { /* показуємо Google за замовчуванням */ }
+  try { state.methods = await api('/methods'); } catch { state.methods = { google: false, password: true }; }
   try {
     const me = await api('/me');
     state.user = me.user;

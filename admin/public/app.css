@@ -18,6 +18,9 @@
 body { margin: 0; background: var(--bg); }
 button, input, select, textarea { font: inherit; color: inherit; }
 .boot { padding: 40px; text-align: center; color: var(--mute); }
+/* Якщо скрипт адмінки так і не запустився, через 15 с з'являється підказка */
+.boot::after { content: "Якщо сторінка не відкривається, онови її (Ctrl+F5 або потягни вниз на телефоні) чи спробуй інший браузер."; display: block; margin-top: 12px; font-size: 14px; opacity: 0; animation: boot-hint 0s 15s forwards; }
+@keyframes boot-hint { to { opacity: 1; } }
 .hidden { display: none !important; }
 
 /* Кнопки й поля */
