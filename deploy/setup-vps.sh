@@ -122,7 +122,13 @@ else
     grep -qE "^${key}=" "$ADMIN_ENV" || echo "${key}=" >> "$ADMIN_ENV"
   done
   # Адмінка тепер відкривається і на тернопільському домені
-  sed -i "s#^ORIGIN=https://$DOMAIN\$#ORIGIN=https://$DOMAIN,https://cooperandhunter.ternopil.ua#" "$ADMIN_ENV"
+  # (будь-який наявний рядок ORIGIN без Тернополя доповнюємо, без рядка дописуємо обидва домени)
+  if ! grep -qE "^ORIGIN=" "$ADMIN_ENV"; then
+    echo "ORIGIN=https://$DOMAIN,https://cooperandhunter.ternopil.ua" >> "$ADMIN_ENV"
+  elif ! grep -qE "^ORIGIN=.*https://cooperandhunter\.ternopil\.ua" "$ADMIN_ENV"; then
+    sed -i -E "s#^(ORIGIN=.*[^,[:space:]])[[:space:]]*\$#\1,https://cooperandhunter.ternopil.ua#" "$ADMIN_ENV"
+    echo "ORIGIN доповнено тернопільським доменом: перезапусти адмінку (systemctl restart cooperandhunter-admin)"
+  fi
   echo "$ADMIN_ENV вже існує, значення не чіпаю"
 fi
 

@@ -140,7 +140,10 @@ export function createServer(config, { store, auth, google = null, deployed = as
 
       // Захист від CSRF: запити зі змінами лише з нашого сайту і лише JSON
       if (req.method === 'POST') {
-        if (!config.origins.includes(req.headers.origin)) return send(res, 403, { error: 'Невірне джерело запиту' });
+        if (!config.origins.includes(req.headers.origin)) {
+          console.warn(`відхилено запит з ${String(req.headers.origin || 'без Origin').slice(0, 100)}: його немає в ORIGIN`);
+          return send(res, 403, { error: 'Невірне джерело запиту', code: 'origin' });
+        }
         if (!String(req.headers['content-type'] || '').startsWith('application/json')) return send(res, 415, { error: 'Потрібен JSON' });
       }
 
