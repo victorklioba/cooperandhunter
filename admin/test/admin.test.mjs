@@ -2,11 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { categories } from '../../src/data/categories.mjs';
 import { applyChanges, listProducts, nextCode, toJson, FILES, ValidationError } from '../lib/catalog.mjs';
 import { hashPassword, verifyPassword, parseUsers, createAuth } from '../lib/auth.mjs';
 import { createStore } from '../lib/store.mjs';
 import { createServer, loadConfig, decodeImage } from '../server.mjs';
+import { parseArticle, serializeArticle, cleanArticle, cleanBanners } from '../lib/content.mjs';
+import { createOrders, parseOrderFiles } from '../lib/orders.mjs';
 
 const root = new URL('../../', import.meta.url);
 const rawFiles = Object.fromEntries(Object.entries(FILES).map(([k, p]) => [k, readFileSync(new URL(p, root), 'utf8')]));
@@ -139,26 +145,55 @@ test('перебір паролів з багатьох IP не закриває
   assert.equal(auth.allowed('9.9.9.9'), true, 'через 15 хв знову можна');
 });
 
-/** GitHub у пам'яті: репозиторій = мапа файлів + історія комітів. */
+/** GitHub у пам'яті: репозиторій = мапа файлів + історія комітів зі знімками. */
 function fakeGitHub(repos, { conflictOnce = false } = {}) {
   const commits = [];
   let conflict = conflictOnce;
+  let clock = Date.parse('2026-12-18T10:00:00Z');
+  const filesAt = (r, ref) => r.snap?.[ref] ?? r.files;
   return {
-    commits,
+    done: commits,
     async head(repo) { return repos[repo].sha; },
-    async read(repo, path) { return repos[repo].files[path] ?? null; },
+    async read(repo, path, ref) { return filesAt(repos[repo], ref)[path] ?? null; },
+    async list(repo, dir, ref) {
+      const files = filesAt(repos[repo], ref);
+      return Object.keys(files).filter((p) => p.startsWith(`${dir}/`) && !p.slice(dir.length + 1).includes('/'))
+        .map((p) => ({ name: p.slice(dir.length + 1), path: p, type: 'file', sha: `${p}@${files[p].length}:${String(files[p]).slice(0, 40)}` }));
+    },
+    async commits(repo, branch, path) {
+      return (repos[repo].log || []).filter((c) => c.paths.some((p) => p === path || p.startsWith(`${path}/`))).slice().reverse()
+        .map((c) => ({ sha: c.sha, message: c.message, title: c.message.split('\n')[0], author: c.author?.name || 'dev', date: c.date }));
+    },
+    async commitInfo(repo, sha) {
+      const c = repos[repo].log.find((x) => x.sha === sha);
+      return { sha, title: c.message.split('\n')[0], author: c.author?.name || 'dev', date: c.date, parents: [c.parent], files: c.paths };
+    },
     async commit(repo, branch, parent, files, message, author) {
       const r = repos[repo];
       if (conflict) { conflict = false; r.sha += 'x'; throw Object.assign(new Error('not fast forward'), { status: 422 }); }
       if (parent !== r.sha) throw Object.assign(new Error('not fast forward'), { status: 422 });
-      for (const f of files) r.files[f.path] = Buffer.isBuffer(f.content) ? f.content : f.content;
-      r.sha = `${r.sha}1`;
-      commits.push({ repo, message, author, paths: files.map((f) => f.path) });
-      return r.sha;
+      r.snap ??= {};
+      r.snap[parent] ??= { ...r.files };
+      for (const f of files) {
+        if (f.content === null) delete r.files[f.path];
+        else r.files[f.path] = f.content;
+      }
+      const sha = createHash('sha1').update(`${parent}${message}${commits.length}`).digest('hex');
+      r.sha = sha;
+      r.snap[sha] = { ...r.files };
+      clock += 60_000;
+      (r.log ??= []).push({ sha, parent, message, author, paths: files.map((f) => f.path), date: new Date(clock).toISOString() });
+      commits.push({ repo, message, author, paths: files.map((f) => f.path), contents: Object.fromEntries(files.map((f) => [f.path, f.content])) });
+      return sha;
     },
   };
 }
-const repoWith = () => ({ sha: 'a', files: Object.fromEntries(Object.entries(FILES).map(([k, p]) => [p, rawFiles[k]])) });
+const ARTICLE = readFileSync(new URL('src/content/articles/chystka-kondytsionera.md', root), 'utf8');
+const repoWith = () => ({ sha: 'a', files: {
+  ...Object.fromEntries(Object.entries(FILES).map(([k, p]) => [p, rawFiles[k]])),
+  'src/data/banners.json': '{\n "items": []\n}\n',
+  'src/content/articles/chystka-kondytsionera.md': ARTICLE,
+} });
 
 test('збереження: коміт в обидва репозиторії, фото, повтор при зміні гілки, сигнал збірки', async () => {
   const repos = { 'o/lviv': repoWith(), 'o/tr': repoWith() };
@@ -178,10 +213,10 @@ test('збереження: коміт в обидва репозиторії, �
   }, { u1: Buffer.from('img') }, 'viktor');
   assert.deepEqual(r.results.map((x) => x.site), ['lviv', 'tr']);
   assert.ok(r.results.every((x) => x.sha && !x.error));
-  assert.equal(gh.commits.length, 2);
-  assert.match(gh.commits[0].message, /курс 46 → 45/);
-  assert.match(gh.commits[0].message, /Змінив: viktor/);
-  const img = gh.commits[0].paths.find((p) => p.startsWith('public/img/p/a/'));
+  assert.equal(gh.done.length, 2);
+  assert.match(gh.done[0].message, /курс 46 → 45/);
+  assert.match(gh.done[0].message, /Змінив: viktor/);
+  const img = gh.done[0].paths.find((p) => p.startsWith('public/img/p/a/'));
   assert.match(img, new RegExp(`^public/img/p/a/${code}-[0-9a-f]{10}\\.webp$`));
   for (const repo of Object.values(repos)) {
     assert.equal(JSON.parse(repo.files['src/data/settings.json']).rate, 45);
@@ -192,7 +227,7 @@ test('збереження: коміт в обидва репозиторії, �
   // Повторне збереження тих самих змін нічого не комітить
   const again = await store.save({ settings: { rate: 45, installPrice: 8500 } }, {}, 'viktor');
   assert.ok(again.results.every((x) => x.unchanged));
-  assert.equal(gh.commits.length, 2);
+  assert.equal(gh.done.length, 2);
 });
 
 test('сервер: вхід, захист від CSRF, дані, збереження', async () => {
@@ -318,8 +353,8 @@ test('сервер: повний вхід через Google, сесія з ім\
     assert.equal((await (await fetch(`${base}/admin/api/me`, { headers: { Cookie: sid } })).json()).user, 'admin@gmail.com');
     const saved = await fetch(`${base}/admin/api/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://shop.test', Cookie: sid }, body: JSON.stringify({ changes: { settings: { rate: 41, installPrice: 8500 } } }) });
     assert.equal(saved.status, 200);
-    assert.match(gh.commits[0].message, /Змінив: admin$/);
-    assert.doesNotMatch(gh.commits[0].message + gh.commits[0].author.name, /gmail/);
+    assert.match(gh.done[0].message, /Змінив: admin$/);
+    assert.doesNotMatch(gh.done[0].message + gh.done[0].author.name, /gmail/);
     // скасування на боці Google
     const cancel = await fetch(`${base}/admin/auth/google/callback?error=access_denied`, { redirect: 'manual', headers: { Cookie: oauthCookie } });
     assert.equal(cancel.headers.get('location'), '/admin/?error=cancelled');
@@ -356,4 +391,107 @@ test('адмінка на двох доменах: Origin і адреса пов
   } finally {
     server.close();
   }
+});
+
+test('статті: розбір і запис у тому ж форматі, перевірка полів', () => {
+  const a = parseArticle(ARTICLE);
+  assert.equal(a.data.date, '2026-12-16');
+  assert.ok(a.data.title.startsWith('Чистка'));
+  // Розібрана і записана назад стаття не змінюється по суті
+  const again = parseArticle(serializeArticle(a));
+  assert.deepEqual(again, a);
+  const ok = { slug: 'nova-stattia', data: { ...a.data, title: "Кондиціонер у дитячій: що важливо", draft: true }, body: '## Розділ\n\nТекст' };
+  assert.equal(cleanArticle(ok, categories).data.title, "Кондиціонер у дитячій: що важливо");
+  assert.match(serializeArticle(cleanArticle(ok, categories)), /title: 'Кондиціонер у дитячій: що важливо'\n[\s\S]*draft: true\n---\n\n## Розділ/);
+  assert.throws(() => cleanArticle({ ...ok, slug: 'Нова стаття' }, categories), /Адреса/);
+  assert.throws(() => cleanArticle({ ...ok, data: { ...ok.data, description: 'коротко' } }, categories), /щонайменше 70/);
+  assert.throws(() => cleanArticle({ ...ok, data: { ...ok.data, category: 'nastinni-kondytsionery', series: ['nema'] } }, categories), /Немає серії/);
+  assert.throws(() => cleanArticle({ ...ok, body: 'текст\n---\nще' }, categories), /---/);
+  // Апостроф у заголовку не ламає YAML
+  const q = serializeArticle(cleanArticle({ ...ok, data: { ...ok.data, title: "Обслуговування: м'який старт" } }, categories));
+  assert.equal(parseArticle(q).data.title, "Обслуговування: м'який старт");
+});
+
+test('банери: перевірка посилань, сайтів і дат', () => {
+  const [b] = cleanBanners([{ title: ' Знижка на монтаж ', link: '/catalog/', sites: ['ternopil', 'x'], from: '2026-12-01', to: '2026-12-31' }]);
+  assert.equal(b.title, 'Знижка на монтаж');
+  assert.deepEqual(b.sites, ['ternopil']);
+  assert.equal(b.linkText, 'Детальніше');
+  assert.ok(b.id);
+  assert.throws(() => cleanBanners([{ title: 'x', link: 'javascript:alert(1)' }]), /посилання/);
+  assert.throws(() => cleanBanners([{ title: 'x', sites: [] }]), /сайт/);
+  assert.throws(() => cleanBanners([{ title: 'x', from: '2026-12-31', to: '2026-12-01' }]), /раніше/);
+  assert.throws(() => cleanBanners([{ title: '' }]), /Заповни/);
+});
+
+test('статті, банери, історія і відкат в обох репозиторіях', async () => {
+  const repos = { 'o/lviv': repoWith(), 'o/tr': repoWith() };
+  const gh = fakeGitHub(repos);
+  const store = createStore({ gh, categories, targets: [{ repo: 'o/lviv', name: 'lviv' }, { repo: 'o/tr', name: 'tr' }], processImage: async (b) => b, log: { warn() {} } });
+  const list = await store.articles();
+  assert.equal(list.articles.length, 1);
+  assert.ok(list.articles[0].editable);
+
+  const data = { title: 'Як вибрати кондиціонер для спальні', description: 'Тиха робота, потужність і нічний режим: на що дивитися при виборі кондиціонера для спальні, щоб добре спати.', excerpt: 'Коротко про головне.', date: '2026-12-18', image: 'upload:i1', imageAlt: 'Спальня', category: 'nastinni-kondytsionery', series: [], draft: false };
+  const r1 = await store.saveArticle({ slug: 'kondytsioner-dlia-spalni', isNew: true, data, body: 'Текст статті.' }, { i1: Buffer.from('img') }, 'andy');
+  assert.ok(r1.results.every((x) => x.sha));
+  for (const repo of Object.values(repos)) {
+    const f = repo.files['src/content/articles/kondytsioner-dlia-spalni.md'];
+    assert.match(f, /image: \/img\/articles\/kondytsioner-dlia-spalni-[0-9a-f]{10}\.webp/);
+    assert.ok(Object.keys(repo.files).some((p) => p.startsWith('public/img/articles/kondytsioner-dlia-spalni-')));
+  }
+  await assert.rejects(store.saveArticle({ slug: 'kondytsioner-dlia-spalni', isNew: true, data: { ...data, image: '' }, body: 'x' }, {}, 'andy'), /вже є/);
+
+  const r2 = await store.saveBanners([{ title: 'Монтаж у подарунок', link: '/catalog/', sites: ['lviv'] }], {}, 'andy');
+  assert.ok(r2.results.every((x) => x.sha));
+  assert.equal(JSON.parse(repos['o/tr'].files['src/data/banners.json']).items[0].title, 'Монтаж у подарунок');
+  assert.match(gh.done.at(-1).message, /новий банер «Монтаж у подарунок»/);
+
+  await store.save({ settings: { rate: 44, installPrice: 8500 } }, {}, 'andy');
+  await store.save({ settings: { rate: 43, installPrice: 9000 } }, {}, 'viktor');
+
+  const h = await store.history();
+  assert.equal(h.items.length, 4);
+  assert.equal(h.items[0].who, 'viktor');
+  assert.match(h.items[0].title, /курс 44 → 43/);
+
+  // Відкат першої зміни курсу: пізніша зміна тих самих даних теж скасується
+  const first = h.items[1];
+  const plan = await store.rollbackPlan(first.sha);
+  assert.deepEqual(plan.files.map((f) => f.label), ['курс і монтаж']);
+  assert.equal(plan.later.length, 1);
+  const rb = await store.rollback(first.sha, 'andy');
+  assert.ok(rb.results.every((x) => x.sha));
+  for (const repo of Object.values(repos)) assert.equal(JSON.parse(repo.files['src/data/settings.json']).rate, 46);
+  // Банер і стаття лишилися
+  assert.ok(repos['o/lviv'].files['src/content/articles/kondytsioner-dlia-spalni.md']);
+
+  // Відкат нової статті видаляє її з обох сайтів
+  const art = (await store.history()).items.find((c) => c.title.includes('нова стаття'));
+  await store.rollback(art.sha, 'andy');
+  for (const repo of Object.values(repos)) assert.equal(repo.files['src/content/articles/kondytsioner-dlia-spalni.md'], undefined);
+
+  const del = await store.deleteArticle('chystka-kondytsionera', 'andy');
+  assert.ok(del.results.every((x) => x.sha));
+  assert.equal((await store.articles()).articles.length, 0);
+  await assert.rejects(store.rollbackPlan('nope'), /Невірна/);
+});
+
+test('журнал заявок: читання з кількох сайтів і статуси', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'orders-'));
+  const lviv = join(dir, 'l.jsonl');
+  writeFileSync(lviv, `${JSON.stringify({ id: 'a1', at: '2026-12-18T08:00:00Z', kind: 'order', name: 'Олена', phone: '+380671234567', items: [], total: 0 })}\n{обірваний\n`);
+  const files = parseOrderFiles(`cooperandhunter:${lviv},cooperandhunter-tr:${join(dir, 'nema.jsonl')}`);
+  assert.equal(files.length, 2);
+  const orders = createOrders({ files, statusFile: join(dir, 'status.json') });
+  let r = await orders.list();
+  assert.equal(r.orders.length, 1);
+  assert.equal(r.orders[0].status, 'new');
+  assert.deepEqual(r.problems, []);
+  await orders.setStatus('cooperandhunter:a1', 'done', 'передзвонили', 'andy');
+  r = await orders.list();
+  assert.equal(r.orders[0].status, 'done');
+  assert.equal(r.orders[0].statusBy, 'andy');
+  assert.equal(r.orders[0].note, 'передзвонили');
+  await assert.rejects(orders.setStatus('cooperandhunter:a1', 'bogus', '', 'andy'), /статус/);
 });

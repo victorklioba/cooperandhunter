@@ -10,6 +10,8 @@
 //   TARGETS         owner/repo:/var/www/<сайт> через кому, перший основний
 //   ORIGIN          адреси сайтів, з яких відкривають адмінку, через кому (перевірка Origin)
 //   REBUILD_DIR     куди писати сигнал на збірку (systemd *.path)
+//   ORDERS_FILES    журнали заявок від пошти сайтів: сайт:/шлях/orders.jsonl через кому
+//   ORDERS_STATUS_FILE  де зберігати статуси заявок (Нова, В роботі, ...)
 //   PORT, HOST, BRANCH, COOKIE_SECURE
 import http from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -20,6 +22,7 @@ import { createGoogleLogin, parseEmails } from './lib/google.mjs';
 import { github } from './lib/github.mjs';
 import { createStore } from './lib/store.mjs';
 import { ValidationError } from './lib/catalog.mjs';
+import { createOrders, parseOrderFiles } from './lib/orders.mjs';
 
 const PUBLIC = new URL('./public/', import.meta.url);
 const MAX_LOGIN = 4 * 1024;
@@ -46,6 +49,9 @@ export function loadConfig(env = process.env) {
     branch: env.BRANCH || 'main',
     targets,
     rebuildDir: env.REBUILD_DIR || '',
+    // Журнали заявок від пошти сайтів (сайт:шлях через кому) і де зберігати статуси обробки
+    orderFiles: parseOrderFiles(env.ORDERS_FILES),
+    statusFile: env.ORDERS_STATUS_FILE || '',
     cookieSecure: env.COOKIE_SECURE !== 'false',
   };
 }
@@ -93,9 +99,9 @@ export function decodeImage(dataUrl) {
   return buf;
 }
 
-const STATIC = { '/admin/': ['index.html', 'text/html; charset=utf-8'], '/admin/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/admin/app.css': ['app.css', 'text/css; charset=utf-8'] };
+const STATIC = { '/admin/': ['index.html', 'text/html; charset=utf-8'], '/admin/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/admin/more.js': ['more.js', 'text/javascript; charset=utf-8'], '/admin/app.css': ['app.css', 'text/css; charset=utf-8'] };
 
-export function createServer(config, { store, auth, google = null, deployed = async () => ({}) }) {
+export function createServer(config, { store, auth, google = null, orders = null, deployed = async () => ({}) }) {
   const secure = config.cookieSecure ? '; Secure' : '';
   const sessionCookie = (t) => `${COOKIE}=${t}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=43200${secure}`;
   const staticCache = new Map();
@@ -165,25 +171,62 @@ export function createServer(config, { store, auth, google = null, deployed = as
       if (path === '/admin/api/me' && req.method === 'GET') return send(res, 200, { user: session.user });
       if (path === '/admin/api/data' && req.method === 'GET') return send(res, 200, await store.load());
       if (path === '/admin/api/status' && req.method === 'GET') return send(res, 200, await deployed());
-      if (path === '/admin/api/save' && req.method === 'POST') {
-        let body;
-        try { body = JSON.parse((await readBody(req, MAX_SAVE)).toString('utf8')); } catch (e) {
-          return send(res, e.status === 413 ? 413 : 400, { error: e.status === 413 ? 'Забагато даних: зберігай фото по кілька' : 'Невірний запит' });
+      // Тіло запиту зі змінами: JSON і фото з форми (data URL)
+      const body = async () => {
+        let b;
+        try { b = JSON.parse((await readBody(req, MAX_SAVE)).toString('utf8')); } catch (e) {
+          throw Object.assign(new Error('bad body'), { status: e.status === 413 ? 413 : 400 });
         }
         const uploads = {};
-        for (const [id, dataUrl] of Object.entries(body.uploads || {})) {
-          if (!/^[\w-]{1,40}$/.test(id)) return send(res, 400, { error: 'Невірний запит' });
+        for (const [id, dataUrl] of Object.entries(b.uploads || {})) {
+          if (!/^[\w-]{1,40}$/.test(id)) throw new ValidationError('Невірний запит');
           uploads[id] = decodeImage(dataUrl);
         }
-        // У коміти (публічний репозиторій) йде лише ім'я без домену пошти
-        const result = await store.save(body.changes || {}, uploads, session.label || session.user);
-        const failed = result.results.filter((r) => r.error);
-        return send(res, failed.length === result.results.length ? 502 : 200, result);
+        return { b, uploads };
+      };
+      // У коміти (публічний репозиторій) йде лише ім'я без домену пошти
+      const user = session.label || session.user;
+      const saved = (result) => send(res, result.results.every((r) => r.error) ? 502 : 200, result);
+
+      if (req.method === 'POST' && path === '/admin/api/save') {
+        const { b, uploads } = await body();
+        return saved(await store.save(b.changes || {}, uploads, user));
+      }
+      if (req.method === 'GET' && path === '/admin/api/articles') return send(res, 200, await store.articles());
+      if (req.method === 'POST' && path === '/admin/api/articles/save') {
+        const { b, uploads } = await body();
+        return saved(await store.saveArticle(b.article || {}, uploads, user));
+      }
+      if (req.method === 'POST' && path === '/admin/api/articles/delete') {
+        const { b } = await body();
+        return saved(await store.deleteArticle(b.slug, user));
+      }
+      if (req.method === 'GET' && path === '/admin/api/banners') return send(res, 200, await store.banners());
+      if (req.method === 'POST' && path === '/admin/api/banners/save') {
+        const { b, uploads } = await body();
+        return saved(await store.saveBanners(b.items, uploads, user));
+      }
+      if (req.method === 'GET' && path === '/admin/api/history') return send(res, 200, await store.history());
+      if (req.method === 'POST' && path === '/admin/api/history/plan') {
+        const { b } = await body();
+        return send(res, 200, await store.rollbackPlan(b.sha));
+      }
+      if (req.method === 'POST' && path === '/admin/api/history/rollback') {
+        const { b } = await body();
+        return saved(await store.rollback(b.sha, user));
+      }
+      if (req.method === 'GET' && path === '/admin/api/orders') {
+        return send(res, 200, orders ? await orders.list() : { orders: [], total: 0, statuses: {}, problems: [], configured: false });
+      }
+      if (req.method === 'POST' && path === '/admin/api/orders/status' && orders) {
+        const { b } = await body();
+        return send(res, 200, await orders.setStatus(b.key, b.status, b.note, user));
       }
       return send(res, 404, { error: 'Not found' });
     } catch (e) {
       if (e instanceof ValidationError) return send(res, 400, { error: e.message });
-      if (e.status === 413) return send(res, 413, { error: 'Забагато даних' });
+      if (e.status === 413) return send(res, 413, { error: 'Забагато даних: зберігай фото по кілька' });
+      if (e.status === 400) return send(res, 400, { error: 'Невірний запит' });
       console.error(e);
       return send(res, 500, { error: 'Помилка сервера. Спробуй ще раз або подивись журнал: journalctl -u cooperandhunter-admin' });
     }
@@ -227,7 +270,8 @@ async function main() {
     },
   });
   const auth = createAuth({ users: config.users });
-  createServer(config, { store, auth, google, deployed: deployedReader(config.targets) })
+  const orders = config.orderFiles.length && config.statusFile ? createOrders({ files: config.orderFiles, statusFile: config.statusFile }) : null;
+  createServer(config, { store, auth, google, orders, deployed: deployedReader(config.targets) })
     .listen(config.port, config.host, () => console.log(`admin: http://${config.host}:${config.port}/admin/ (${config.targets.map((t) => t.repo).join(', ')})`));
 }
 

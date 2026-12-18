@@ -2,13 +2,14 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { SMTPServer } from 'smtp-server';
 import { createServer, loadConfig, pricesLoader } from '../server.mjs';
-import { writeFileSync, mkdtempSync, utimesSync } from 'node:fs';
+import { writeFileSync, mkdtempSync, utimesSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { validate, compose, rateLimiter } from '../lib.mjs';
 
 const inbox = [];
 let smtp, app, base;
+const ordersFile = join(mkdtempSync(join(tmpdir(), 'orders-')), 'orders.jsonl');
 
 before(async () => {
   smtp = new SMTPServer({
@@ -27,7 +28,7 @@ before(async () => {
     SMTP_USER: 'shop', SMTP_PASS: 'secret',
     MAIL_FROM: 'Сайт <site@example.com>', MAIL_TO: 'manager@example.com',
     SITE_URL: 'https://shop.example', ALLOWED_ORIGINS: 'https://victorklioba.github.io', SITE_LABEL: '',
-    RATE_MAX: '3',
+    RATE_MAX: '3', ORDERS_FILE: ordersFile,
   });
   c.smtp.ignoreTLS = true;
   app = createServer(c);
@@ -162,4 +163,16 @@ test('prices.json перечитується після нової збірки,
   utimesSync(f, new Date(), new Date(Date.now() + 5000));
   assert.equal(load().items[1], 200);
   assert.equal(pricesLoader('')(), null);
+});
+
+test('кожна заявка записується в журнал для адмінки', async () => {
+  const lines = readFileSync(ordersFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  const o = lines.find((x) => x.kind === 'order' && x.orderId === 'a1b2c3');
+  assert.ok(o, 'замовлення є в журналі');
+  assert.equal(o.mail, 'sent');
+  assert.equal(o.phone, '+380671234567');
+  assert.equal(o.total, 2 * 21000 + 8500);
+  assert.equal(o.items.length, 2);
+  assert.ok(lines.some((x) => x.kind === 'backcall'));
+  assert.equal(new Set(lines.map((x) => x.id)).size, lines.length, 'id унікальні');
 });

@@ -4,10 +4,15 @@
 // Налаштування в оточенні (на VPS: /etc/cooperandhunter-mail.env, див. deploy/mail.env.example):
 //   SMTP_HOST, SMTP_PORT (465 або 587), SMTP_SECURE (true для 465), SMTP_USER, SMTP_PASS,
 //   MAIL_FROM, MAIL_TO (кілька адрес через кому), SITE_URL, ALLOWED_ORIGINS, SITE_LABEL, PORT
+//   ORDERS_FILE  журнал заявок (JSONL) для адмінки; systemd задає /var/lib/<сайт>-mailer/orders.jsonl
 import http from 'node:http';
 import { readFileSync, statSync } from 'node:fs';
+import { appendFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { validate, compose, rateLimiter } from './lib.mjs';
+import { validate, compose, rateLimiter, SITE_TAG } from './lib.mjs';
+
+const labelOf = (label, d) => label || (d.message || '').match(SITE_TAG)?.[0] || '';
 
 const MAX_BODY = 32 * 1024;
 
@@ -41,7 +46,28 @@ export function loadConfig(env = process.env) {
     rate: { max: Number(env.RATE_MAX || 5), maxTotal: Number(env.RATE_MAX_TOTAL || 60) },
     // prices.json зібраного сайту: звірка цін у листі (systemd задає шлях до /var/www/.../current/prices.json)
     pricesFile: env.PRICES_FILE || '',
+    ordersFile: env.ORDERS_FILE || '',
   };
+}
+
+/**
+ * Дописує заявку в журнал (один JSON на рядок). Журнал читає адмінка (вкладка «Замовлення»),
+ * тож заявка не губиться, навіть якщо лист не дійшов. Помилка запису не зриває відправку.
+ */
+export async function logOrder(file, kind, d, { label = '', mail = 'sent', subject = '' } = {}) {
+  if (!file) return;
+  const total = kind === 'order' ? d.items.reduce((s, i) => s + i.price * i.qty, 0) : 0;
+  const rec = {
+    id: kind === 'order' ? `${d.orderId}-${randomUUID().slice(0, 4)}` : randomUUID().slice(0, 13),
+    at: new Date().toISOString(), kind, label, subject, mail,
+    orderId: d.orderId || '', name: d.name, phone: d.phone, email: d.email || '', message: d.message || '',
+    ...(kind === 'order' ? { items: d.items, total } : {}),
+  };
+  try {
+    await appendFile(file, JSON.stringify(rec) + '\n', { mode: 0o640 });
+  } catch (e) {
+    console.error(`orders log: ${e?.code || e?.message || e}`);
+  }
 }
 
 /** Читає prices.json, перечитує лише після зміни файлу (нова збірка сайту). Без файлу звірки немає. */
@@ -134,9 +160,11 @@ export function createServer(c = loadConfig(), transport = isConfigured(c) ? nod
         replyTo: v.data.email || undefined,
       });
       console.log(`sent ${kind}${v.data.orderId ? ' ' + v.data.orderId : ''}`);
+      await logOrder(c.ordersFile, kind, v.data, { label: labelOf(c.label, v.data), subject });
       return send(200, { success: true });
     } catch (e) {
       console.error(`smtp error (${kind}): ${e?.code || ''} ${e?.message || e}`);
+      await logOrder(c.ordersFile, kind, v.data, { label: labelOf(c.label, v.data), subject, mail: 'error' });
       return send(502, { success: false, error: 'smtp' });
     }
   });

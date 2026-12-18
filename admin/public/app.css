@@ -128,3 +128,61 @@ dialog::backdrop { background: rgba(16, 24, 40, .5); }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { border: 0; background: #fff; padding: 8px 12px; cursor: pointer; font-weight: 600; color: var(--mute); }
 .seg button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+
+/* Вкладки на вузькому екрані прокручуються */
+@media (max-width: 760px) { .tabs { order: 3; width: 100%; overflow-x: auto; } .tab { white-space: nowrap; } }
+
+/* Другий ряд кнопок над списком */
+.toolbar2 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: -4px 0 12px; }
+.toolbar2 .grow { flex: 1 1 260px; margin: 0; }
+.spacer { margin-right: auto; }
+
+/* Імпорт цін */
+.import-list { display: grid; gap: 4px; max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.import-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; font-size: 14px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.import-row:last-child { border-bottom: 0; }
+@media (max-width: 600px) { .import-row { grid-template-columns: 1fr; gap: 0; } }
+
+/* Замовлення */
+.order { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
+.order.is-new { border-color: #9db8e6; box-shadow: inset 3px 0 0 var(--blue); }
+.order-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.order-head .hint { margin-left: auto; }
+.order-body { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 12px; }
+.order-side { display: grid; gap: 6px; align-content: start; }
+.order-msg { margin: 6px 0 0; white-space: pre-wrap; color: var(--ink); background: var(--bg); border-radius: 8px; padding: 6px 8px; font-size: 14px; }
+.order-items { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+.order a { color: var(--blue); }
+select.status-new { border-color: var(--blue); color: var(--blue); font-weight: 600; }
+select.status-work { border-color: var(--warn); color: var(--warn); font-weight: 600; }
+select.status-done { color: var(--ok); }
+select.status-cancel { color: var(--mute); }
+@media (max-width: 700px) { .order-body { grid-template-columns: 1fr; } }
+
+/* Історія і статті */
+.hist { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; }
+.hist-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.hist details { font-size: 13px; color: var(--mute); }
+.hist ul { margin: 4px 0 0; padding-left: 18px; }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.acts a { text-decoration: none; color: var(--ink); }
+dialog.wide { width: min(960px, calc(100vw - 24px)); }
+textarea.input.short { min-height: 64px; font-family: inherit; font-size: 15px; }
+textarea.input.tall { min-height: 360px; }
+.checks { display: flex; gap: 6px 14px; flex-wrap: wrap; }
+
+/* Банери */
+.banner { display: grid; gap: 12px; }
+.banner-row { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.promo { display: flex; border-radius: 14px; overflow: hidden; color: #fff; min-height: 110px; }
+.promo > div { flex: 1; padding: 16px 20px; display: grid; gap: 6px; align-content: center; }
+.promo b { font-size: 20px; line-height: 1.2; }
+.promo p { margin: 0; opacity: .9; }
+.promo img { width: 34%; object-fit: cover; }
+.promo-btn { justify-self: start; background: #fff; color: var(--ink); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 14px; }
+.promo-blue { background: #1d4fa0; }
+.promo-red { background: #e3262d; }
+.promo-dark { background: #0f2a57; }
+.promo.off { opacity: .45; }
