@@ -115,7 +115,7 @@ if [[ ! -f "$ADMIN_ENV" ]]; then
   sed -e "s#^ORIGIN=https://cooperandhunter.lviv.ua,#ORIGIN=https://$DOMAIN,#" "$SRC/admin.env.example" > "$ADMIN_ENV"
   chown root:root "$ADMIN_ENV"
   chmod 600 "$ADMIN_ENV"
-  echo "Створено $ADMIN_ENV: для адмінки впиши GITHUB_TOKEN, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET і ADMIN_EMAILS (docs/ADMIN.md)"
+  echo "Створено $ADMIN_ENV: для адмінки впиши GITHUB_TOKEN і ADMIN_USERS (docs/ADMIN.md)"
 else
   # Файл зі старішої версії: дописуємо нові порожні рядки для входу через Google, решту не чіпаємо
   for key in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ADMIN_EMAILS; do
@@ -185,8 +185,8 @@ if grep -qE '^GITHUB_TOKEN=.+' "$ADMIN_ENV" && { grep -qE '^ADMIN_EMAILS=.+' "$A
   fi
 else
   echo "Адмінку ще не налаштовано. Щоб увімкнути (docs/ADMIN.md):"
-  echo "  1. Створи OAuth-клієнт Google і токен GitHub (docs/ADMIN.md)"
-  echo "  2. sudo nano $ADMIN_ENV        (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_EMAILS, GITHUB_TOKEN)"
+  echo "  1. sudo -u $APP_USER node $APP_DIR/admin-app/admin/passwd.mjs andy   (і створи токен GitHub)"
+  echo "  2. sudo nano $ADMIN_ENV        (ADMIN_USERS=... і GITHUB_TOKEN=...)"
   echo "  3. sudo systemctl restart cooperandhunter-admin"
 fi
 
