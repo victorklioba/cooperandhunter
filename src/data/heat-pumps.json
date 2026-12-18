@@ -2513,7 +2513,7 @@
    "category": "Heat pumps",
    "subcategory": "Ecopower R290",
    "series": "ecopower-r290",
-   "priceUah": 248160,
+   "priceUah": 259440,
    "priceUsd": 0,
    "stock": 1,
    "weight": null,
@@ -2621,7 +2621,8 @@
     }
    ],
    "image": "/img/hp/teplovyi-nasos-cooper-hunter-ecopower-r290-ch-hp15uimpzm.webp",
-   "source": "https://cooperhunter-centre.com.ua/teplovii-nasos-cooperhunter-ecopower-r290-ch-hp15uimpzm"
+   "source": "https://cooperhunter-centre.com.ua/teplovii-nasos-cooperhunter-ecopower-r290-ch-hp15uimpzm",
+   "hidden": true
   },
   {
    "id": "chc-489",
@@ -2631,7 +2632,7 @@
    "category": "Heat pumps",
    "subcategory": "Ecopower R290",
    "series": "ecopower-r290",
-   "priceUah": 337480,
+   "priceUah": 352820,
    "priceUsd": 0,
    "stock": 1,
    "weight": null,
@@ -2971,7 +2972,7 @@
    "category": "Heat pumps",
    "subcategory": "Evipower Premium Inverter",
    "series": "evipower-premium-inverter",
-   "priceUah": 140800,
+   "priceUah": 147200,
    "priceUsd": 0,
    "stock": 1,
    "weight": null,
@@ -3026,7 +3027,7 @@
    "category": "Heat pumps",
    "subcategory": "Evipower Premium Inverter",
    "series": "evipower-premium-inverter",
-   "priceUah": 174680,
+   "priceUah": 182620,
    "priceUsd": 0,
    "stock": 1,
    "weight": null,
@@ -3138,7 +3139,8 @@
     }
    ],
    "image": "/img/hp/teplovyi-nasos-cooper-hunter-evipower-premium-inverter-ch-hp23uimprm-p.webp",
-   "source": "https://cooperhunter-centre.com.ua/teplovii-nasos-cooperhunter-evipower-premium-inverter-ch-hp23uimprm-p"
+   "source": "https://cooperhunter-centre.com.ua/teplovii-nasos-cooperhunter-evipower-premium-inverter-ch-hp23uimprm-p",
+   "hidden": true
   },
   {
    "id": "chc-487",
@@ -3148,7 +3150,7 @@
    "category": "Heat pumps",
    "subcategory": "Evipower Inverter",
    "series": "evipower-inverter",
-   "priceUah": 133320,
+   "priceUah": 139380,
    "priceUsd": 0,
    "stock": 1,
    "weight": null,
@@ -3208,7 +3210,7 @@
    "category": "Heat pumps",
    "subcategory": "Evipower Inverter",
    "series": "evipower-inverter",
-   "priceUah": 176000,
+   "priceUah": 184000,
    "priceUsd": 0,
    "stock": 1,
    "weight": null,
@@ -3268,7 +3270,7 @@
    "category": "Heat pumps",
    "subcategory": "Evipower",
    "series": "evipower",
-   "priceUah": 117040,
+   "priceUah": 122360,
    "priceUsd": 0,
    "stock": 1,
    "weight": 90,
