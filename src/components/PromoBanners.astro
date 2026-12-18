@@ -1,0 +1,44 @@
+---
+// Акційні банери на головній. Їх додає й редагує адмінка (вкладка «Банери») у src/data/banners.json.
+// Дати «з/до» перевіряються під час збірки (за київським часом): сайт збирається щодня вранці і після кожного збереження в адмінці.
+import data from '../data/banners.json';
+import { SITE_KEY } from '../data/config.mjs';
+import { url } from '../lib/site';
+
+type Banner = { id: string; enabled?: boolean; title: string; text?: string; link?: string; linkText?: string; image?: string; color?: string; sites?: string[]; from?: string; to?: string };
+
+const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv' }).format(new Date());
+const items = ((data.items || []) as Banner[]).filter((b) =>
+  b.enabled !== false
+  && (!b.sites || b.sites.includes(SITE_KEY))
+  && (!b.from || b.from <= today)
+  && (!b.to || today <= b.to));
+const href = (l: string) => (l.startsWith('/') ? url(l) : l);
+const tone: Record<string, string> = {
+  blue: 'bg-cold text-white',
+  red: 'bg-heat text-white',
+  dark: 'bg-brand-900 text-white',
+};
+---
+{items.length > 0 && (
+  <section class="container-x pt-6" aria-label="Акції">
+    <div class:list={['grid gap-3 sm:gap-4', items.length > 1 && 'md:grid-cols-2']}>
+      {items.map((b) => (
+        <div class:list={['relative flex overflow-hidden rounded-[16px]', tone[b.color || 'blue'] || tone.blue]}>
+          <div class="relative z-10 flex flex-1 flex-col justify-center gap-2 p-5 sm:p-7">
+            <p class="text-[1.25rem] leading-tight font-bold sm:text-[1.5rem]">{b.title}</p>
+            {b.text && <p class="text-[15px] text-white/90">{b.text}</p>}
+            {b.link && (
+              <a href={href(b.link)} class="btn mt-2 self-start bg-white text-ink hover:bg-cold-50" {...(b.link.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>{b.linkText || 'Детальніше'}</a>
+            )}
+          </div>
+          {b.image && (
+            <div class="hidden w-[38%] shrink-0 sm:block">
+              <img src={url(b.image)} alt="" loading="lazy" class="h-full w-full object-cover" />
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  </section>
+)}

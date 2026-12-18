@@ -171,11 +171,12 @@ function loginView() {
 }
 
 // ---------- шапка ----------
+const TABS = [['products', 'Товари'], ['settings', 'Курс і монтаж'], ['orders', 'Замовлення'], ['articles', 'Статті'], ['banners', 'Банери'], ['history', 'Історія']];
 function topView() {
   const tab = (id, label) => h('button', { class: 'tab', type: 'button', 'aria-selected': String(state.tab === id), onclick: () => { state.tab = id; render(); } }, label);
   return h('header', { class: 'top' }, h('div', { class: 'top-in' },
     h('div', { class: 'brand' }, 'Cooper', h('b', {}, '&'), 'Hunter · адмінка'),
-    h('nav', { class: 'tabs' }, tab('products', 'Товари'), tab('settings', 'Курс і монтаж')),
+    h('nav', { class: 'tabs' }, TABS.map(([id, label]) => tab(id, label))),
     h('span', { class: 'who' }, state.user),
     h('button', { class: 'btn btn-small', type: 'button', onclick: async () => {
       if (changeCount() && !confirm('Є незбережені зміни. Вийти без збереження?')) return;
@@ -273,6 +274,9 @@ function productsView() {
         [['', 'Усі товари'], ['changed', 'Змінені'], ['hidden', 'Приховані'], ['noprice', 'Без ціни'], ['nostock', 'Немає в наявності']]
           .map(([v, t]) => h('option', { value: v, selected: state.filter.show === v }, t))),
       h('button', { class: 'btn btn-primary', type: 'button', onclick: () => openProduct(null) }, '+ Додати товар')),
+    h('div', { class: 'toolbar2' },
+      h('button', { class: 'btn btn-small', type: 'button', onclick: exportPrices }, 'Завантажити ціни в Excel (CSV)'),
+      h('button', { class: 'btn btn-small', type: 'button', onclick: importPrices }, 'Оновити ціни з Excel або CSV')),
     listEl);
   renderList();
   return view;
@@ -569,6 +573,12 @@ function watchDeploy(expected) {
 }
 
 // ---------- рендер ----------
+function tabView() {
+  // Інші вкладки описані в more.js
+  const views = { settings: settingsView, products: productsView, orders: ordersView, articles: articlesView, banners: bannersView, history: historyView };
+  return (views[state.tab] || productsView)();
+}
+
 function render() {
   const app = document.getElementById('app');
   app.className = '';
@@ -577,7 +587,7 @@ function render() {
   if (!state.user) { app.replaceChildren(loginView()); return; }
   app.replaceChildren(
     topView(),
-    h('div', { class: 'wrap' }, noticeView(), state.tab === 'settings' ? settingsView() : productsView()),
+    h('div', { class: 'wrap' }, noticeView(), tabView()),
     barView());
 }
 

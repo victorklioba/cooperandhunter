@@ -18,6 +18,10 @@ Environment=NODE_ENV=production
 StateDirectory=cooperandhunter-admin
 StateDirectoryMode=0755
 Environment=REBUILD_DIR=/var/lib/cooperandhunter-admin/rebuild
+# Заявки з обох сайтів (пише пошта сайту) і статуси їх обробки.
+# Тернопільський журнал читається через групу cooperandhunter-tr: drop-in ставить setup-vps.sh Тернополя.
+Environment=ORDERS_FILES=cooperandhunter:/var/lib/cooperandhunter-mailer/orders.jsonl,cooperandhunter-tr:/var/lib/cooperandhunter-tr-mailer/orders.jsonl
+Environment=ORDERS_STATUS_FILE=/var/lib/cooperandhunter-admin/orders-status.json
 WorkingDirectory=/opt/cooperandhunter/admin-app/admin
 ExecStart=/usr/bin/env node /opt/cooperandhunter/admin-app/admin/server.mjs
 Restart=always

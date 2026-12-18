@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import ProductCard from '../components/ProductCard.astro';
 import Faq from '../components/Faq.astro';
+import PromoBanners from '../components/PromoBanners.astro';
 import { faqLd } from '../data/faq.mjs';
 import { INSTALL_PRICE_TEXT } from '../data/install.mjs';
 import { categories, products, byPrice } from '../lib/catalog';
@@ -53,6 +54,8 @@ const sizing = [
       </div>
     </div>
   </section>
+
+  <PromoBanners />
 
   <!-- Категорії -->
   <section class="container-x pt-12">

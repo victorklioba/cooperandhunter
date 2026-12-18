@@ -71,7 +71,7 @@ export function validate(kind, body, { minFillMs = 2500 } = {}) {
 
 const fmt = (n) => new Intl.NumberFormat('uk-UA').format(n).replace(/ /g, ' ') + ' грн';
 
-const SITE_TAG = /^\[Сайт: [^\]\n]{1,40}\]/;
+export const SITE_TAG = /^\[Сайт: [^\]\n]{1,40}\]/;
 
 /** Ціна з каталогу сайту для позиції (prices.json): код товару або монтаж (позиція без коду з назвою "...монтаж..."). */
 function catalogPrice(item, prices) {

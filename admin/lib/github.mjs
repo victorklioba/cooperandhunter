@@ -45,14 +45,48 @@ export function github({ token, api = 'https://api.github.com', fetchImpl = glob
         throw e;
       }
     },
+    /** Файли в теці на коміті ref: [{ name, path, sha, type }], порожньо, якщо теки немає */
+    async list(repo, dir, ref) {
+      try {
+        const r = await req('GET', `/repos/${repo}/contents/${enc(dir)}?ref=${encodeURIComponent(ref)}`);
+        return Array.isArray(r) ? r.map(({ name, path, sha, type }) => ({ name, path, sha, type })) : [];
+      } catch (e) {
+        if (e.status === 404) return [];
+        throw e;
+      }
+    },
+    /** Останні коміти гілки, що змінювали path: [{ sha, title, message, author, date }] */
+    async commits(repo, branch, path, perPage = 30) {
+      const r = await req('GET', `/repos/${repo}/commits?sha=${encodeURIComponent(branch)}&path=${encodeURIComponent(path)}&per_page=${perPage}`);
+      return r.map((c) => ({
+        sha: c.sha,
+        message: c.commit.message,
+        title: c.commit.message.split('\n')[0],
+        author: c.commit.author?.name || c.author?.login || '',
+        date: c.commit.author?.date || c.commit.committer?.date || '',
+      }));
+    },
+    /** Один коміт: батьки і змінені файли */
+    async commitInfo(repo, sha) {
+      const c = await req('GET', `/repos/${repo}/commits/${encodeURIComponent(sha)}`);
+      return {
+        sha: c.sha,
+        title: c.commit.message.split('\n')[0],
+        author: c.commit.author?.name || '',
+        date: c.commit.author?.date || '',
+        parents: c.parents.map((p) => p.sha),
+        files: (c.files || []).map((f) => f.filename),
+      };
+    },
     /**
-     * Один коміт поверх parent з файлами [{ path, content: string | Buffer }].
+     * Один коміт поверх parent з файлами [{ path, content: string | Buffer | null }] (null: видалити файл).
      * Гілка переводиться без force: якщо її хтось встиг змінити, буде помилка 422 і store.mjs повторить.
      */
     async commit(repo, branch, parent, files, message, author) {
       const base = await req('GET', `/repos/${repo}/git/commits/${parent}`);
       const tree = [];
       for (const f of files) {
+        if (f.content === null) { tree.push({ path: f.path, mode: '100644', type: 'blob', sha: null }); continue; }
         const blob = Buffer.isBuffer(f.content)
           ? await req('POST', `/repos/${repo}/git/blobs`, { content: f.content.toString('base64'), encoding: 'base64' })
           : await req('POST', `/repos/${repo}/git/blobs`, { content: f.content, encoding: 'utf-8' });
