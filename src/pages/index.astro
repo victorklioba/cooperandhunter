@@ -6,8 +6,9 @@ import Faq from '../components/Faq.astro';
 import PromoBanners from '../components/PromoBanners.astro';
 import { faqLd } from '../data/faq.mjs';
 import { INSTALL_PRICE_TEXT } from '../data/install.mjs';
-import { categories, products, byPrice } from '../lib/catalog';
-import { SITE, url, formatUah, isAccessory, modelsLabel } from '../lib/site';
+import { CATALOG_PDF } from '../data/config.mjs';
+import { categories, shownCategories, products, byPrice, minPriceOf } from '../lib/catalog';
+import { SITE, url, formatUah, modelsLabel } from '../lib/site';
 import { getCollection } from 'astro:content';
 
 const latest = (await getCollection('articles', (a) => !a.data.draft)).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
@@ -18,7 +19,6 @@ const popular = ['vital', 'veritas', 'arctic', 'daytona', 'supreme-continental',
   .filter(Boolean)
   .slice(0, 8);
 const inStock = products.filter((p) => p.inStock).length;
-const minPrice = (list: typeof products) => Math.min(...list.filter((p) => p.price > 0 && !isAccessory(p.name)).map((p) => p.price));
 const heatGroups = [-30, -25, -15].map((t) => ({
   t,
   series: wall.series.filter((s) => {
@@ -64,16 +64,16 @@ const sizing = [
       <a href={url('/catalog/')} class="text-[15px] font-medium text-cold hover:underline">Весь каталог</a>
     </div>
     <div class="mt-5 grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-4">
-      {categories.map((c) => (
+      {shownCategories.map((c) => (
         <a href={url(`/catalog/${c.slug}/`)} class="group flex flex-col rounded-[14px] border border-line bg-white p-3 transition-shadow hover:shadow-[0_8px_30px_-12px_rgba(22,27,38,.25)] sm:p-4">
           <div class="aspect-[4/3]"><img src={url(`/img/site/${c.image}.webp`)} alt="" loading="lazy" width="600" height="450" class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" /></div>
           <h3 class="mt-2 text-[15px] leading-snug font-semibold group-hover:text-cold sm:text-[17px]">{c.title}</h3>
-          <p class="mt-1 text-[13px] text-mute">{modelsLabel(c.products.length)} · від <b class="font-semibold text-ink">{formatUah(minPrice(c.products))}</b></p>
+          <p class="mt-1 text-[13px] text-mute">{modelsLabel(c.products.length)}{minPriceOf(c.products) && <> · від <b class="font-semibold text-ink">{formatUah(minPriceOf(c.products)!)}</b></>}</p>
         </a>
       ))}
-      <a href={url('/docs/cooper-hunter-catalog-2025.pdf')} target="_blank" rel="noopener" class="flex flex-col justify-between rounded-[14px] bg-cold p-4 text-white transition-colors hover:bg-cold-2">
+      <a href={url(CATALOG_PDF.href)} target="_blank" rel="noopener" class="flex flex-col justify-between rounded-[14px] bg-cold p-4 text-white transition-colors hover:bg-cold-2">
         <Icon name="doc" class="h-9 w-9 opacity-80" />
-        <div><p class="text-[17px] font-semibold">Каталог Cooper&Hunter 2025</p><p class="mt-1 text-[13px] text-white/75">PDF з усіма серіями та характеристиками</p></div>
+        <div><p class="text-[17px] font-semibold">Каталог Cooper&Hunter {CATALOG_PDF.year}</p><p class="mt-1 text-[13px] text-white/75">PDF з усіма серіями та характеристиками</p></div>
       </a>
     </div>
   </section>

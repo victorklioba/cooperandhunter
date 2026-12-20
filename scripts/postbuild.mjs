@@ -2,12 +2,12 @@
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { categories, slugify } from '../src/data/categories.mjs';
-import { RATE } from '../src/data/config.mjs';
+import { RATE, CATALOG_PDF } from '../src/data/config.mjs';
 import { isVisible, uahOf } from '../src/data/items.mjs';
 import { INSTALL_PRICE_TEXT } from '../src/data/install.mjs';
 
-const site = (process.env.SITE_URL || 'https://victorklioba.github.io').replace(/\/$/, '');
-const base = (process.env.BASE_PATH || '/cooperandhunter').replace(/\/$/, '');
+const site = (process.env.SITE_URL || 'https://cooperandhunter.lviv.ua').replace(/\/$/, '');
+const base = (process.env.BASE_PATH || '/').replace(/\/$/, '');
 const dist = new URL('../dist/', import.meta.url).pathname;
 const catalog = JSON.parse(await readFile(new URL('../src/data/catalog.json', import.meta.url), 'utf8'));
 // Локальні розділи (не з бекенду), як у src/lib/catalog.ts
@@ -22,6 +22,9 @@ const redirects = new Map([
   ['/catalog/Multi_split_systems/', '/catalog/multy-split-systemy/'],
 ]);
 const used = new Set();
+// Перейменування: [старий slug, новий]; адреси старого сайту знають товар за старою назвою (oldName)
+const renamed = [];
+const names = (m) => [...new Set([m.name, m.oldName].filter(Boolean))];
 for (const c of categories) {
   redirects.set(`/catalog/${c.legacy}/`, `/catalog/${c.slug}/`);
   if (c.local) {
@@ -49,14 +52,16 @@ for (const c of categories) {
   const add = (m, seriesApi) => {
     // Прихований товар: сторінки немає, старе посилання веде в розділ (slug не займає, як і в catalog.ts)
     if (!isVisible(m)) {
-      redirects.set(`/catalog/${c.legacy}/${seriesApi ?? 'subcategory'}/${m.name}/`, `/catalog/${c.slug}/`);
+      for (const name of names(m)) redirects.set(`/catalog/${c.legacy}/${seriesApi ?? 'subcategory'}/${name}/`, `/catalog/${c.slug}/`);
       return;
     }
     let slug = slugify(m.name);
     if (used.has(slug)) slug = `${slug}-${m.code}`;
     used.add(slug);
     const seg = seriesApi ?? 'subcategory';
-    redirects.set(`/catalog/${c.legacy}/${seg}/${m.name}/`, `/product/${slug}/`);
+    for (const name of names(m)) redirects.set(`/catalog/${c.legacy}/${seg}/${name}/`, `/product/${slug}/`);
+    // Перейменований товар (oldName): стара адреса /product/<старий slug>/ веде на нову
+    if (m.oldName) renamed.push([slugify(m.oldName), slug]);
   };
   if (c.series) {
     for (const s of c.series) {
@@ -67,6 +72,7 @@ for (const c of categories) {
     (data._all || []).forEach((m) => add(m, null));
   }
 }
+for (const [from, to] of renamed) if (from !== to && !used.has(from)) redirects.set(`/product/${from}/`, `/product/${to}/`);
 // Старі посилання в меню: Alpha(I) вів у Wall_Conditioners
 redirects.set('/catalog/Wall_Conditioners/Alpha(I)/', '/catalog/multy-split-systemy/');
 
@@ -104,6 +110,7 @@ const lines = [
 ];
 for (const c of categories) {
   const all = (c.local ? local[c.local].items : Object.values(catalog.categories[c.slug] || {}).flat()).filter(isVisible);
+  if (!all.length) continue; // порожня категорія на сайті не показується
   const uah = (m) => uahOf(m, RATE);
   const priced = all.filter((m) => uah(m) > 0 && !/модуль/i.test(m.name));
   const from = priced.length ? `, ціни від ${Math.min(...priced.map(uah)).toLocaleString('uk-UA').replace(/[\u00a0\u202f]/g, ' ')} грн` : '';
@@ -128,7 +135,23 @@ for (const f of (await readdir(artDir)).filter((x) => x.endsWith('.md'))) {
 for (const a of arts.sort((x, y) => y.date.localeCompare(x.date))) lines.push(`- [${a.title}](${abs(`/articles/${a.slug}/`)}): ${a.description}`);
 lines.push('', '## Часті питання', '');
 for (const f of faq) lines.push(`### ${f.q}`, '', f.a, '');
-lines.push('## Optional', '', `- [Повна карта сайту](${abs('/sitemap-index.xml')})`, `- [Каталог 2025, PDF](${abs('/docs/cooper-hunter-catalog-2025.pdf')})`, '');
+lines.push('## Optional', '', `- [Повна карта сайту](${abs('/sitemap-index.xml')})`, `- [Каталог ${CATALOG_PDF.year}, PDF](${abs(CATALOG_PDF.href)})`, '');
 await writeFile(join(dist, 'llms.txt'), lines.join('\n'));
 await writeFile(join(dist, '.nojekyll'), '');
-console.log(`postbuild: ${n} redirect-сторінок, robots.txt, manifest, llms.txt`);
+
+// Сторінки з noindex (порожня категорія чи серія) прибираємо з sitemap, щоб не суперечити пошуковикам
+let dropped = 0;
+for (const f of (await readdir(dist)).filter((x) => /^sitemap-\d+\.xml$/.test(x))) {
+  const xml = await readFile(join(dist, f), 'utf8');
+  const urls = [...xml.matchAll(/<url>[\s\S]*?<\/url>/g)].map((m) => m[0]);
+  const keep = [];
+  for (const u of urls) {
+    const loc = u.match(/<loc>([^<]+)<\/loc>/)?.[1] ?? '';
+    const rel = decodeURI(new URL(loc).pathname).slice(base.length);
+    const html = await readFile(join(dist, rel, 'index.html'), 'utf8').catch(() => '');
+    if (/<meta name="robots" content="noindex/.test(html)) dropped++;
+    else keep.push(u);
+  }
+  if (keep.length !== urls.length) await writeFile(join(dist, f), xml.replace(/<url>[\s\S]*<\/url>/, keep.join('')));
+}
+console.log(`postbuild: ${n} redirect-сторінок, robots.txt, manifest, llms.txt, sitemap без ${dropped} noindex-сторінок`);

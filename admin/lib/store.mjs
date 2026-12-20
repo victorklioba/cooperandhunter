@@ -2,7 +2,7 @@
 // потім сигнал на VPS зібрати сайт. Дані читаються з першого репозиторію.
 import { createHash } from 'node:crypto';
 import { FILES, applyChanges, listProducts, categoryTree, nextCode, toJson, ValidationError } from './catalog.mjs';
-import { ARTICLES_DIR, BANNERS_FILE, parseArticle, cleanArticle, serializeArticle, articlePath, cleanBanners, bannersJson } from './content.mjs';
+import { ARTICLES_DIR, BANNERS_FILE, SERVICES_FILE, parseArticle, cleanArticle, serializeArticle, articlePath, cleanBanners, bannersJson, cleanServices, servicesJson } from './content.mjs';
 
 const fail = (m) => { throw new ValidationError(m); };
 
@@ -215,8 +215,42 @@ export function createStore({ gh, targets, branch = 'main', categories, processI
     });
   }
 
+  // ---------- послуги ----------
+  async function services() {
+    const main = targets[0];
+    const sha = await gh.head(main.repo, branch);
+    const raw = await gh.read(main.repo, SERVICES_FILE, sha);
+    return { sha, data: raw ? JSON.parse(raw) : null, supported: raw != null };
+  }
+
+  /** data: увесь вміст services.json з форми */
+  async function saveServices(data, user) {
+    const clean = cleanServices(data);
+    const content = servicesJson(clean);
+    return lock(() => commitEach(async (t, parent, read) => {
+      const old = await read(SERVICES_FILE);
+      if (old == null) fail(`На сайті ${t.name} ще немає послуг: спершу онови код сайту`);
+      const before = JSON.parse(old);
+      const lines = [];
+      const diff = (a = [], b = [], label) => {
+        const key = (x) => (typeof x === 'string' ? x : x.title);
+        for (const x of b) {
+          const o = a.find((y) => key(y) === key(x));
+          if (!o) lines.push(`${label}: додано «${key(x)}»`);
+          else if (JSON.stringify(o) !== JSON.stringify(x)) lines.push(`${label}: «${key(x)}»${o.price !== x.price ? ` ${o.price || 'без ціни'} → ${x.price || 'без ціни'} грн` : ''}`);
+        }
+        for (const o of a) if (!b.some((x) => key(x) === key(o))) lines.push(`${label}: видалено «${key(o)}»`);
+      };
+      diff(before.install?.includes, clean.install.includes, 'монтаж');
+      diff(before.install?.extras, clean.install.extras, 'додаткові роботи');
+      diff(before.service, clean.service, 'сервіс');
+      if (!lines.length) lines.push('порядок послуг');
+      return { files: [{ path: SERVICES_FILE, content, old }], lines };
+    }, user, listTitle('Адмінка: ', 'послуги')));
+  }
+
   // ---------- історія і відкат ----------
-  const MANAGED = [...Object.values(FILES), BANNERS_FILE];
+  const MANAGED = [...Object.values(FILES), BANNERS_FILE, SERVICES_FILE];
   const isManaged = (p) => MANAGED.includes(p) || (p.startsWith(`${ARTICLES_DIR}/`) && p.endsWith('.md'));
   const who = (author) => /^Адмінка сайту \((.+)\)$/.exec(author)?.[1] ?? author;
   const historyCache = { at: 0, sha: '', list: null };
@@ -237,7 +271,7 @@ export function createStore({ gh, targets, branch = 'main', categories, processI
     return historyCache.list;
   }
 
-  const FILE_LABELS = { [FILES.catalog]: 'кондиціонери', [FILES.heatPumps]: 'теплові насоси', [FILES.settings]: 'курс і монтаж', [BANNERS_FILE]: 'банери' };
+  const FILE_LABELS = { [FILES.catalog]: 'кондиціонери', [FILES.heatPumps]: 'теплові насоси', [FILES.settings]: 'курс і монтаж', [BANNERS_FILE]: 'банери', [SERVICES_FILE]: 'послуги' };
   const fileLabel = (p) => FILE_LABELS[p] || `стаття ${p.slice(ARTICLES_DIR.length + 1).replace(/\.md$/, '')}`;
 
   /** Що відкотить кнопка: файли зміни і пізніші зміни тих самих файлів (вони теж скасуються) */
@@ -274,5 +308,5 @@ export function createStore({ gh, targets, branch = 'main', categories, processI
     }), user, () => `Адмінка: відкат «${plan.title.replace(/^Адмінка: /, '')}»`));
   }
 
-  return { load, save, articles, saveArticle, deleteArticle, banners, saveBanners, history, rollbackPlan, rollback };
+  return { load, save, articles, saveArticle, deleteArticle, banners, saveBanners, services, saveServices, history, rollbackPlan, rollback };
 }

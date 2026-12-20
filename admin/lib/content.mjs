@@ -150,3 +150,36 @@ export function cleanBanners(items) {
 }
 
 export const bannersJson = (items) => `${JSON.stringify({ items }, null, 1)}\n`;
+
+// ---------- послуги ----------
+// src/data/services.json: що входить у стандартний монтаж, додаткові роботи, роботи сервісу (src/data/services.mjs)
+
+export const SERVICES_FILE = 'src/data/services.json';
+const MAX_ROWS = 40;
+
+const priced = (list, label) => {
+  if (!Array.isArray(list)) fail(`${label}: невірний список`);
+  if (list.length > MAX_ROWS) fail(`${label}: не більше ${MAX_ROWS} рядків`);
+  return list.map((s, i) => {
+    const n = `${label}, рядок ${i + 1}`;
+    const raw = typeof s.price === 'string' ? s.price.replace(/\s/g, '').replace(',', '.') : s.price;
+    const price = raw === '' || raw == null ? 0 : Number(raw);
+    if (!Number.isFinite(price) || price < 0 || price > 10_000_000) fail(`${n}: невірна ціна`);
+    return { title: text(s.title, 120, `${n}: назва`, { required: true }), price: Math.round(price), unit: text(s.unit, 30, `${n}: одиниця`) };
+  });
+};
+
+/** Перевірка послуг з форми */
+export function cleanServices(input) {
+  const d = input || {};
+  const inc = d.install?.includes;
+  if (!Array.isArray(inc)) fail('Невірний список «Що входить у монтаж»');
+  if (inc.length > MAX_ROWS) fail(`«Що входить у монтаж»: не більше ${MAX_ROWS} рядків`);
+  const includes = inc.map((s, i) => text(s, 80, `Що входить у монтаж, рядок ${i + 1}`)).filter(Boolean);
+  if (!includes.length) fail('Додай хоча б один пункт «Що входить у монтаж»');
+  const service = priced(d.service ?? [], 'Роботи сервісу');
+  if (!service.length) fail('Додай хоча б одну роботу сервісу');
+  return { install: { includes, extras: priced(d.install?.extras ?? [], 'Додаткові роботи') }, service };
+}
+
+export const servicesJson = (d) => `${JSON.stringify(d, null, 1)}\n`;

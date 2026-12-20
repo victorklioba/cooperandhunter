@@ -293,10 +293,7 @@ sudo certbot renew --dry-run
 
 ## 9. GitHub Pages і VPS разом
 
-Workflow `.github/workflows/deploy.yml` і далі публікує копію на `victorklioba.github.io/cooperandhunter/`. Щоб пошуковики не бачили дві різні адреси, після переїзду на VPS обери одне:
-
-- вимкнути Pages: Settings → Pages → Source: None, і вимкнути workflow (Actions → Deploy to GitHub Pages → Disable); або
-- залишити Pages як резервну копію, але задати в Settings → Secrets and variables → Actions → Variables `SITE_URL=https://cooperandhunter.lviv.ua`, тоді canonical на копії вказуватиме на основний домен.
+Сайт працює на VPS. Workflow `.github/workflows/deploy.yml` публікує на `victorklioba.github.io/cooperandhunter/` лише сторінку-переадресацію на основний домен (зі збереженням шляху, з noindex), тому дублікатів для пошуковиків немає. Вимкнути Pages зовсім: Settings → Pages → Unpublish site або змінна `DEPLOY_PAGES=false` у Settings → Secrets and variables → Actions → Variables.
 
 ## 10. Типові проблеми
 

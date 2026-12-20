@@ -55,9 +55,9 @@ curl -s http://127.0.0.1:8787/api/mail/health            # {"ok":true,"configure
 
 Відповіді сервісу: `200` надіслано, `400` помилка в полях або спам, `403` чужий сайт, `429` забагато заявок, `502` SMTP не прийняв лист (дивись журнал), `503` не задано SMTP_HOST, MAIL_FROM чи MAIL_TO.
 
-## GitHub Pages і тернопільський сайт
+## Тернопільський сайт і GitHub Pages
 
-На GitHub Pages сервера немає, тому збірки там шлють заявки на сервіс львівського VPS: `https://cooperandhunter.lviv.ua/api/mail` (інша адреса задається змінною `MAIL_ENDPOINT` у Settings → Secrets and variables → Actions → Variables). Ці сайти вже дозволені в `ALLOWED_ORIGINS`: `victorklioba.github.io` і `cooperandhunter.ternopil.ua` (з www). Тернопільські листи мають позначку `[Сайт: Тернопіль]` у тексті.
+Збірки на VPS шлють заявки на `/api/mail` свого домену. Збірки поза VPS (локально) шлють на `https://cooperandhunter.lviv.ua/api/mail`. Тернопільські листи мають позначку `[Сайт: Тернопіль]` у тексті. На GitHub Pages тепер лише сторінка-переадресація без форм, тому `victorklioba.github.io` в `ALLOWED_ORIGINS` можна прибрати.
 
 ## Файли
 

@@ -4,11 +4,9 @@ import tailwindcss from '@tailwindcss/vite';
 import { readdirSync, readFileSync } from 'node:fs';
 import { ARTICLES_CANONICAL } from './src/data/config.mjs';
 
-// SITE_URL і BASE_PATH задаються у GitHub Actions.
-// Для github.io: SITE_URL=https://victorklioba.github.io BASE_PATH=/cooperandhunter
-// Для власного домену: SITE_URL=https://cooperandhunter.lviv.ua BASE_PATH=/
-const site = process.env.SITE_URL || 'https://victorklioba.github.io';
-const base = process.env.BASE_PATH || '/cooperandhunter';
+// Сайт збирається для власного домену (deploy/deploy.sh на VPS). Інша адреса: SITE_URL і BASE_PATH.
+const site = process.env.SITE_URL || 'https://cooperandhunter.lviv.ua';
+const base = process.env.BASE_PATH || '/';
 
 // lastmod у sitemap для статей: з полів updated/date у frontmatter
 const articleDates = new Map();

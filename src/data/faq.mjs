@@ -12,7 +12,7 @@ export const faq = [
   },
   {
     q: 'Чи можна опалювати будинок кондиціонером взимку?',
-    a: 'Так. Інверторні кондиціонери Cooper&Hunter працюють на обігрів при морозі: серії VIP Inverter і Supreme Inverter до -30 °C, Arctic NG, Daytona, Veritas NG, Majesty та інші до -25 °C, Vital Inverter NG до -15 °C. Для постійного опалення будинку краще підійде тепловий насос повітря-вода.',
+    a: 'Так. Інверторні кондиціонери Cooper&Hunter працюють на обігрів при морозі: серія Supreme Inverter до -30 °C, Arctic NG, Daytona, Veritas NG, Majesty та інші до -25 °C, Vital Inverter NG до -15 °C. Для постійного опалення будинку краще підійде тепловий насос повітря-вода.',
   },
   {
     q: 'Яка гарантія на кондиціонери Cooper&Hunter?',

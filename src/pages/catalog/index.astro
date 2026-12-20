@@ -2,11 +2,10 @@
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ContactCta from '../../components/ContactCta.astro';
-import { categories } from '../../lib/catalog';
-import { url, formatUah, isAccessory, modelsLabel } from '../../lib/site';
-const minPrice = (c: (typeof categories)[number]) => Math.min(...c.products.filter((p) => !isAccessory(p.name)).map((p) => p.price).filter((n) => n > 0));
+import { shownCategories as categories, minPriceOf } from '../../lib/catalog';
+import { url, formatUah, modelsLabel } from '../../lib/site';
 ---
-<Base title="Каталог кондиціонерів Cooper&Hunter у Львові" description="Каталог кліматичної техніки Cooper&Hunter: настінні кондиціонери, мульти-спліт системи, теплові насоси, канальні, касетні, підлогово-стельові кондиціонери та осушувачі повітря.">
+<Base title="Каталог кондиціонерів Cooper&Hunter у Львові" description={`Каталог кліматичної техніки Cooper&Hunter: ${categories.map((c) => c.title.toLowerCase()).join(', ')}.`}>
   <div class="container-x">
     <Breadcrumbs items={[{ label: 'Каталог' }]} />
     <header class="pt-2 pb-8">
@@ -24,7 +23,7 @@ const minPrice = (c: (typeof categories)[number]) => Math.min(...c.products.filt
             </div>
             <div class="mt-4 flex items-baseline justify-between gap-4 border-b border-line pb-3">
               <h2 class="text-xl font-bold group-hover:text-cold">{c.title}</h2>
-              <span class="mono shrink-0 text-[13px] text-mute">від {formatUah(minPrice(c))}</span>
+              {minPriceOf(c.products) && <span class="mono shrink-0 text-[13px] text-mute">від {formatUah(minPriceOf(c.products)!)}</span>}
             </div>
           </a>
           {c.series.length > 0 ? (

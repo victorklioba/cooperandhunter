@@ -1,5 +1,5 @@
 // Markdown-статті пишуть посилання від кореня сайту (/catalog/...). Тут додається BASE_PATH
-// (на GitHub Pages /cooperandhunter) і lazy-завантаження для картинок у вже готовому HTML статті.
+// (якщо сайт не в корені домену) і lazy-завантаження для картинок у вже готовому HTML статті.
 import { url } from './site';
 
 export function articleHtml(html: string): string {

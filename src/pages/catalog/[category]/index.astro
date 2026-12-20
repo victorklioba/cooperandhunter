@@ -15,7 +15,7 @@ const ld = {
   itemListElement: c.products.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(url(`/product/${p.slug}/`), Astro.site).href, name: p.name })),
 };
 ---
-<Base title={`${c.title} Cooper&Hunter купити у Львові`} description={c.description} image={`/img/site/${c.image}.webp`} jsonLd={ld}>
+<Base title={`${c.title} Cooper&Hunter купити у Львові`} description={c.description} image={`/img/site/${c.image}.webp`} jsonLd={ld} noindex={c.products.length === 0}>
   <div class="container-x">
     <Breadcrumbs items={[{ label: 'Каталог', href: '/catalog/' }, { label: c.title }]} />
     <header class="grid grid-cols-1 gap-4 pt-2 pb-6 lg:grid-cols-[1fr_auto] lg:items-end">
@@ -31,7 +31,9 @@ const ld = {
         {c.series.filter((s) => s.products.length).map((s) => <a href={url(`/catalog/${c.slug}/${s.slug}/`)} class="chip">{s.title.replace('Внутрішні блоки ', '')}<span class="ml-1.5 text-[12px] opacity-60">{s.products.length}</span></a>)}
       </nav>
     )}
-    <ProductGrid items={c.products} />
+    {c.products.length > 0 ? <ProductGrid items={c.products} /> : (
+      <p class="rounded-[14px] border border-line bg-paper-2 p-6 text-[16px] text-ink-2">Зараз у цьому розділі немає моделей у продажу. Зателефонуйте нам: підберемо альтернативу або повідомимо про надходження.</p>
+    )}
     <div class="mt-24"><ContactCta /></div>
   </div>
 </Base>

@@ -1,10 +1,9 @@
 # Cooper&Hunter Львів: новий сайт
 
-Новий фронтенд фірмового магазину [cooperandhunter.lviv.ua](https://cooperandhunter.lviv.ua). Статичний сайт на **Astro + Tailwind CSS**, mobile-first. Публікується на **GitHub Pages** або на **власному VPS** (nginx). Каталог береться зі знімка `src/data/catalog.json` (старий бекенд `api.cooperandhunter.lviv.ua` вимкнено), заявки з форм надсилає листом `mailer/` на VPS. Товари, ціни, залишки, фото і курс змінюються в адмінці `/admin/` ([docs/ADMIN.md](docs/ADMIN.md)).
+Новий фронтенд фірмового магазину [cooperandhunter.lviv.ua](https://cooperandhunter.lviv.ua). Статичний сайт на **Astro + Tailwind CSS**, mobile-first. Працює на **власному VPS** (nginx), стара копія на GitHub Pages лише переадресовує на домен. Каталог береться зі знімка `src/data/catalog.json` (старий бекенд `api.cooperandhunter.lviv.ua` вимкнено), заявки з форм надсилає листом `mailer/` на VPS. Товари, ціни, залишки, фото і курс змінюються в адмінці `/admin/` ([docs/ADMIN.md](docs/ADMIN.md)).
 
 - Запуск на VPS: [коротка інструкція](docs/VPS-QUICKSTART.md) і [детальна інструкція](docs/VPS.md)
 - Оновлення сайту на VPS: [docs/VPS.md, розділ 6](docs/VPS.md#6-як-оновити-сайт-на-vps)
-- Публікація на GitHub Pages: розділ [Деплой на GitHub Pages](#деплой-на-github-pages)
 
 ## Що змінилося порівняно зі старим сайтом
 
@@ -47,38 +46,29 @@ src/data/faq.mjs          питання і відповіді (FAQ на гол�
 src/lib/                  SITE-константи (телефони, адреса), робота з каталогом
 src/pages/                сторінки: головна, каталог, товар, монтаж, сервіс, контакти, статті, кошик
 src/scripts/              клієнтський JS: кошик, live-ціни, пошук, форми, меню
-scripts/fetch-catalog.mjs завантаження каталогу зі старого API (вручну: npm run fetch:catalog; API вимкнено)
 scripts/import-heat-pumps.mjs  оновлення теплових насосів: npm run import:heat-pumps
 scripts/postbuild.mjs     redirect-сторінки, robots.txt, manifest, llms.txt
 scripts/og-images.mjs     JPG-прев'ю для соцмереж
+scripts/pages-redirect.mjs сторінка-переадресація для старої копії на GitHub Pages
 public/img, public/docs   фото товарів і PDF-інструкції
 deploy/                   запуск на VPS: setup, збірка, відкат, nginx, systemd
 docs/                     інструкції
-site-analysis/            аналіз структури старого сайту
 ```
 
 ## Команди
 
 ```bash
 npm ci
-npm run dev            # локально: http://localhost:4321/cooperandhunter/
+npm run dev            # локально: http://localhost:4321/
 npm run check          # перевірка типів
 npm run build          # збірка у dist/ (каталог зі знімка в репозиторії)
-npm run fetch:catalog  # вручну: знімок зі старого API (зараз вимкнено)
 ```
 
-Для збірки під власний домен: `SITE_URL=https://cooperandhunter.lviv.ua BASE_PATH=/ npm run build`.
+Збірка за замовчуванням для `https://cooperandhunter.lviv.ua` з коренем `/` (інше: змінні `SITE_URL` і `BASE_PATH`).
 
-## Деплой на GitHub Pages
+## GitHub Actions і GitHub Pages
 
-`.github/workflows/deploy.yml` збирає і публікує сайт при push у `main` і вручну (Actions → Run workflow).
-
-У налаштуваннях репозиторію: **Settings → Pages → Source: GitHub Actions**.
-
-Власний домен на Pages:
-
-1. Settings → Pages → Custom domain: `cooperandhunter.lviv.ua`, DNS: CNAME на `victorklioba.github.io` (або A-записи GitHub Pages).
-2. Settings → Secrets and variables → Actions → Variables: `SITE_URL=https://cooperandhunter.lviv.ua`, `BASE_PATH=/`.
+`.github/workflows/deploy.yml` на кожен PR і push у `main` перевіряє типи, запускає тести пошти й адмінки і збирає сайт. Після push у `main` на GitHub Pages (`victorklioba.github.io/cooperandhunter/`) публікується лише сторінка-переадресація на `cooperandhunter.lviv.ua` зі збереженням шляху, щоб старі посилання працювали, а пошуковики не бачили копії. Вимкнути Pages зовсім: Settings → Pages → Unpublish site або змінна `DEPLOY_PAGES=false`.
 
 ## Деплой на VPS
 

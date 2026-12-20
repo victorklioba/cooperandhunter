@@ -8,7 +8,8 @@ import { categories, type Category, type Series } from '../../../lib/catalog';
 import { url, modelsLabel } from '../../../lib/site';
 
 export function getStaticPaths() {
-  return categories.flatMap((c) => c.series.filter((s) => s.products.length).map((s) => ({ params: { category: c.slug, series: s.slug }, props: { c, s } })));
+  // Сторінка є і в порожньої серії (усі моделі приховані): посилання зі статей і старого сайту не ламаються, вона noindex
+  return categories.flatMap((c) => c.series.map((s) => ({ params: { category: c.slug, series: s.slug }, props: { c, s } })));
 }
 const { c, s } = Astro.props as { c: Category; s: Series };
 const pdf = s.products.find((p) => p.pdf)?.pdf;
@@ -16,7 +17,7 @@ const heats = s.products.map((p) => p.heatMin).filter((n): n is number => n != n
 const heat = heats.length ? Math.min(...heats) : null;
 const title = `${c.short === 'Мульти-спліт' ? '' : c.title + ' '}Cooper&Hunter ${s.title}`.trim();
 ---
-<Base title={`${title} купити у Львові`} description={`${title}: ${modelsLabel(s.products.length)} з цінами та наявністю. Офіційна гарантія, монтаж і сервіс у Львові.`}>
+<Base title={`${title} купити у Львові`} description={`${title}: ${modelsLabel(s.products.length)} з цінами та наявністю. Офіційна гарантія, монтаж і сервіс у Львові.`} noindex={s.products.length === 0}>
   <div class="container-x">
     <Breadcrumbs items={[{ label: 'Каталог', href: '/catalog/' }, { label: c.title, href: `/catalog/${c.slug}/` }, { label: s.title }]} />
     <header class="grid grid-cols-1 gap-4 pt-2 pb-6 lg:grid-cols-[1fr_auto] lg:items-end">
@@ -31,7 +32,9 @@ const title = `${c.short === 'Мульти-спліт' ? '' : c.title + ' '}Coop
       <a href={url(`/catalog/${c.slug}/`)} class="chip">Усі серії</a>
       {c.series.filter((x) => x.products.length).map((x) => <a href={url(`/catalog/${c.slug}/${x.slug}/`)} class:list={['chip', x.slug === s.slug && 'chip-active']} aria-current={x.slug === s.slug ? 'page' : undefined}>{x.title.replace('Внутрішні блоки ', '')}</a>)}
     </nav>
-    <ProductGrid items={s.products} showSeries={false} />
+    {s.products.length > 0 ? <ProductGrid items={s.products} showSeries={false} /> : (
+      <p class="rounded-[14px] border border-line bg-paper-2 p-6 text-[16px] text-ink-2">Зараз моделей цієї серії немає в продажу. Перегляньте <a href={url(`/catalog/${c.slug}/`)} class="text-cold underline">інші серії</a> або зателефонуйте нам: підберемо альтернативу.</p>
+    )}
     <div class="mt-24"><ContactCta /></div>
   </div>
 </Base>

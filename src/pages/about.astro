@@ -4,32 +4,29 @@ import { url } from '../lib/site';
 const facts = [
   { n: '1916', t: 'рік заснування Cooper&Hunter International Corporation (США)' },
   { n: '2002', t: 'кондиціонери Cooper&Hunter постачаються в Україну' },
-  { n: '27 млн', t: 'одиниць техніки на рік: 20 категорій, 400 серій' },
-  { n: '2 / 1000', t: 'гарантійні випадки на 1000 проданих моделей' },
+  { n: '45+', t: 'країн, де продається техніка Cooper&Hunter' },
+  { n: '-30 °C', t: 'до такого морозу гріють найтепліші інверторні серії' },
 ];
 ---
-<Page title="Про компанію Cooper&Hunter: історія та якість бренду" h1="Про компанію Cooper&Hunter" crumb="Про бренд" description="Історія кондиціонерів Cooper&Hunter, виробництво, контроль якості та сертифікати. Офіційний дистриб'ютор у Львові: Еко-СТ." eyebrow="Про бренд" lead="Американський бренд кліматичної техніки з історією понад 100 років і репутацією «кондиціонера, який не ламається».">
+<Page title="Про бренд Cooper&Hunter: історія, сучасні серії, гарантія" h1="Про компанію Cooper&Hunter" crumb="Про бренд" description="Історія бренду Cooper&Hunter, сучасні серії на фреоні R32, виробництво і гарантія. Офіційний дистриб'ютор у Львові: Еко-СТ." eyebrow="Про бренд" lead="Американський бренд кліматичної техніки з історією понад 100 років: кондиціонери, мульти-спліт системи і теплові насоси.">
   <dl class="grid grid-cols-2 border-y border-ink lg:grid-cols-4">
     {facts.map((f, i) => <div class:list={['py-6 pr-4', i % 2 === 1 && 'border-l border-line pl-4', i >= 2 && 'border-t border-line lg:border-t-0', i === 2 && 'lg:border-l lg:pl-4']}><dt class="mono text-3xl font-medium sm:text-4xl">{f.n}</dt><dd class="mt-2 text-sm text-ink-2">{f.t}</dd></div>)}
   </dl>
   <div class="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_380px]">
     <article class="prose-ch">
-      <p>Історія <a href={url('/catalog/nastinni-kondytsionery/')}>кондиціонерів Cooper&Hunter</a> (США) починається з об'єднання зусиль трьох великих промислових підприємств на базі C.S. Cooper Company: Hunter Manufacturing Company і Brunner Manufacturing Company. У 1916 році була створена компанія Cooper&Hunter International Corporation, основним напрямом якої стало виробництво кліматичної техніки.</p>
-      <p>Асортимент продукції постійно зростає і включає побутові та промислові кондиціонери: <a href={url('/catalog/nastinni-kondytsionery/')}>настінні</a>, <a href={url('/catalog/nastinni-kondytsionery/konsolni/')}>консольні</a>, <a href={url('/catalog/pidlohovo-steli/')}>підлогово-стельові</a>, <a href={url('/catalog/multy-split-systemy/')}>мульти-спліт системи</a>, мобільні, <a href={url('/catalog/kasetni-kondytsionery/')}>касетні</a> та <a href={url('/catalog/kanalni-kondytsionery/')}>канальні</a>.</p>
-      <h2>Екологія та енергоефективність</h2>
-      <p>У зв'язку з поступовою забороною фреону R-22, що руйнує озоновий шар, компанія з 2010 року перейшла на озонобезпечний фреон R-410, а згодом на R-32. У модельному ряду з'явилися інверторні моделі з холодопродуктивністю від 3,22 до 7,04 кВт, створені з використанням технологій і комплектуючих Daikin. Також в асортименті є теплове обладнання: електроконвектори, зволожувачі та <a href={url('/catalog/osushuvachi-povitria/')}>осушувачі повітря</a>.</p>
-      <h2>Виробництво</h2>
-      <p>Кондиціонери C&H виробляються на заводі в м. Джухай (Zhuhai), за 40 км від Гонконгу, на об'єднаному виробничому та науково-експериментальному майданчику компаній GREE Electric Appliance, Inc. і Daikin Industries, Ltd.</p>
-      <p><strong>Якість C&H</strong> забезпечується 100% контролем комплектуючих, ретельним дотриманням технології складання та обов'язковими випробуваннями кожної моделі. Навіть незначний дефект стає предметом аналізу та управлінських рішень. Сумарна виробнича потужність: 27 млн одиниць кліматичного обладнання, 20 категорій, 400 серій, 7 тис. моделей. За високий рівень якості завод включено до рейтингу FAB-50 Forbes.</p>
-      <p>Продукція C&H має екологічний сертифікат OHSAS 18000 і сертифікована ISO 9001, ISO 14000, CE, UL, УКРСЕПРО. Усі моделі, придбані в офіційному фірмовому магазині, сертифіковані в Україні.</p>
+      <p>Історія <a href={url('/catalog/nastinni-kondytsionery/')}>кондиціонерів Cooper&Hunter</a> починається в США: у 1916 році на базі C.S. Cooper Company, Hunter Manufacturing Company і Brunner Manufacturing Company створили компанію Cooper&Hunter International Corporation, основним напрямом якої стала кліматична техніка. Сьогодні це глобальний бренд, який продається більш ніж у 45 країнах.</p>
+      <p>У нашому каталозі: <a href={url('/catalog/nastinni-kondytsionery/')}>настінні</a> і <a href={url('/catalog/nastinni-kondytsionery/konsolni/')}>консольні</a> кондиціонери, <a href={url('/catalog/multy-split-systemy/')}>мульти-спліт системи</a>, <a href={url('/catalog/kanalni-kondytsionery/')}>канальні</a>, <a href={url('/catalog/kasetni-kondytsionery/')}>касетні</a> і <a href={url('/catalog/pidlohovo-steli/')}>підлогово-стельові</a> моделі для комерційних приміщень, а також <a href={url('/catalog/teplovi-nasosy/')}>теплові насоси</a> повітря-вода.</p>
+      <h2>Сучасна техніка</h2>
+      <p>Актуальні серії Cooper&Hunter працюють на озонобезпечному фреоні R32 і мають інверторні компресори: кондиціонер плавно змінює потужність, тримає температуру без перепадів і споживає менше електроенергії. Багато моделей мають Wi-Fi керування зі смартфона.</p>
+      <p>Для опалення взимку є серії для північного клімату: <a href={url('/catalog/nastinni-kondytsionery/supreme/')}>Supreme</a> гріє до -30 °C, <a href={url('/catalog/nastinni-kondytsionery/arctic/')}>Arctic</a>, <a href={url('/catalog/nastinni-kondytsionery/daytona/')}>Daytona</a>, <a href={url('/catalog/nastinni-kondytsionery/supreme-continental/')}>Supreme Continental</a> і <a href={url('/catalog/nastinni-kondytsionery/majesty/')}>Majesty</a> до -25 °C. Для постійного опалення будинку підходять <a href={url('/catalog/teplovi-nasosy/')}>теплові насоси</a>.</p>
+      <h2>Виробництво і якість</h2>
+      <p>Кондиціонери C&H виробляються в м. Джухай (Zhuhai, Китай) на виробничому та науково-експериментальному майданчику компаній GREE Electric Appliances і Daikin Industries. Кожна модель проходить обов'язкові випробування, а комплектуючі перевіряються на 100%. Продукція сертифікована за ISO 9001 і CE, усі моделі з офіційного фірмового магазину сертифіковані в Україні.</p>
       <div class="my-10 aspect-video overflow-hidden bg-ink">
         <iframe class="h-full w-full" src="https://www.youtube-nocookie.com/embed/qSwTchrN59w" title="Cooper&Hunter: відео про виробництво" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
       </div>
-      <p>При виробництві кліматичної техніки Cooper&Hunter застосовується спеціальна система контролю якості. Важливу роль у довговічності кондиціонерів відіграють компресори відомих японських виробників: Toshiba, Mitsubishi, Matsushita, Panasonic та Daikin.</p>
       <h2>Cooper&Hunter в Україні</h2>
-      <p>В Україну кондиціонери Cooper&Hunter постачаються з 2002 року і зарекомендували себе як надійні, тихі, економічні та витривалі. Сервісні центри знають випадки, коли кондиціонери працювали роками при високих навантаженнях без обслуговування. Але довговічну роботу забезпечують правильний підбір потужності, своєчасне сервісне обслуговування та якісний <a href={url('/installation/')}>монтаж</a>.</p>
-      <p>Уся продукція, що постачається в Україну, має <strong>офіційну гарантію 2 роки</strong> і підходить як для побутових, так і для складних промислових умов. У 2017 році з'явилися серії <a href={url('/catalog/nastinni-kondytsionery/veritas/')}>Veritas</a> та <a href={url('/catalog/nastinni-kondytsionery/arctic/')}>Arctic</a> з Wi-Fi і роботою на обігрів до -25 °C, у 2018 році преміум серія <a href={url('/catalog/nastinni-kondytsionery/supreme/')}>Supreme</a> на фреоні R-32 у кольорах Black, Gold і Silver.</p>
-      <p>В Україні бренд C&H займає лідерські позиції завдяки якості та розумній ціні. Обладнання Cooper&Hunter лідирує в категорії «надійність»: два гарантійні випадки на 1000 проданих моделей.</p>
+      <p>В Україну кондиціонери Cooper&Hunter постачаються з 2002 року і зарекомендували себе як надійні, тихі та економічні. Довгу роботу кондиціонера забезпечують правильний підбір потужності, якісний <a href={url('/installation/')}>монтаж</a> і регулярне <a href={url('/warranty/')}>сервісне обслуговування</a>.</p>
+      <p>Уся техніка має <strong>офіційну гарантію 2 роки</strong>, а якщо щороку робити сервіс у нашій компанії, гарантія подовжується до 5 років.</p>
     </article>
     <aside class="space-y-4 lg:sticky lg:top-28 lg:self-start">
       <img src={url('/img/site/showroom-wall.webp')} alt="Стенд кондиціонерів у салоні Cooper&Hunter, Львів" loading="lazy" class="w-full rounded-[4px]" />

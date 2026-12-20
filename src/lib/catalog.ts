@@ -158,6 +158,13 @@ export const categories: Category[] = CATS.map((c: any) => {
 });
 
 export const products = all;
+/** Категорії з товарами: для меню, головної і каталогу (порожня категорія не показується, її сторінка лишається). */
+export const shownCategories = categories.filter((c) => c.products.length > 0);
+/** Найнижча ціна основних товарів (без аксесуарів і «уточнюйте») або null. */
+export function minPriceOf(list: Product[]): number | null {
+  const prices = list.filter((p) => p.price > 0 && !isAccessory(p.name)).map((p) => p.price);
+  return prices.length ? Math.min(...prices) : null;
+}
 export const fetchedAt: string = (raw as any).fetchedAt;
 
 export function byPrice(a: Product, b: Product) {

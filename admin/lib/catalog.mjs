@@ -148,6 +148,8 @@ export function cleanFields(set, { local }) {
 
 /** Записує поля в об'єкт товару у форматі файлу. */
 function assign(item, f, { local }) {
+  // Перша назва лишається в oldName: за нею працюють старі адреси товару (scripts/postbuild.mjs)
+  if ('name' in f && item.name && f.name !== item.name && !local && !item.oldName) item.oldName = item.name;
   for (const k of ['name', 'priceUsd', 'stock', 'description', 'functions']) if (k in f) item[k] = f[k];
   if ('model' in f && local) item.model = f.model || item.name;
   if ('priceUah' in f) {
