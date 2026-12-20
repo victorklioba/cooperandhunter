@@ -46,7 +46,7 @@ category: nastinni-kondytsionery
 
 Класичні інвертори, що працюють на обігрів при **-15 °C**: серії [Veritas](/catalog/nastinni-kondytsionery/veritas/), [Vital](/catalog/nastinni-kondytsionery/vital/).
 
-Моделі для північного клімату, що гріють при **-23...-30 °C**: [Daytona](/catalog/nastinni-kondytsionery/daytona/), [Arctic](/catalog/nastinni-kondytsionery/arctic/), [Majesty](/catalog/nastinni-kondytsionery/majesty/), [Supreme Continental](/catalog/nastinni-kondytsionery/supreme-continental/), [Supreme](/catalog/nastinni-kondytsionery/supreme/), [VIP Inverter](/catalog/nastinni-kondytsionery/vip/).
+Моделі для північного клімату, що гріють при **-23...-30 °C**: [Daytona](/catalog/nastinni-kondytsionery/daytona/), [Arctic](/catalog/nastinni-kondytsionery/arctic/), [Majesty](/catalog/nastinni-kondytsionery/majesty/), [Supreme Continental](/catalog/nastinni-kondytsionery/supreme-continental/), [Supreme](/catalog/nastinni-kondytsionery/supreme/).
 
 ## Як підібрати потужність
 

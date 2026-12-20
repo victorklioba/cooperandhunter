@@ -1,8 +1,8 @@
-// Адмінка: ціни з Excel/CSV, замовлення, статті, банери, історія змін.
+// Адмінка: ціни з Excel/CSV, замовлення, статті, банери, послуги, історія змін.
 // Використовує спільні функції з app.js (h, api, state, render, edit, cur, ...).
 'use strict';
 
-const cache = { orders: null, articles: null, banners: null, history: null };
+const cache = { orders: null, articles: null, banners: null, services: null, history: null };
 const dt = (iso) => (iso ? new Date(iso).toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv' }).format(new Date());
 const newId = () => `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -567,4 +567,74 @@ function bannerCard(b, i, refill, changed) {
       h('button', { class: 'btn btn-small', type: 'button', disabled: i === 0, onclick: () => move(-1), 'aria-label': 'Вище' }, '↑'),
       h('button', { class: 'btn btn-small', type: 'button', disabled: i === items.length - 1, onclick: () => move(1), 'aria-label': 'Нижче' }, '↓'),
       h('button', { class: 'btn btn-small btn-danger', type: 'button', onclick: () => { if (confirm('Видалити банер?')) { items.splice(i, 1); refill(); } } }, 'Видалити')));
+}
+
+// =====================================================================
+// 5. Послуги: що входить у монтаж, додаткові роботи, сервіс (src/data/services.json)
+// =====================================================================
+let servicesDraft = null; // { sha, data }
+
+function servicesView() {
+  return lazy('services', '/services', (d, reload) => {
+    if (!d.supported) return h('div', { class: 'card' }, h('p', {}, 'Сайт ще не вміє показувати послуги: онови код сайту (файл src/data/services.json).'));
+    if (!servicesDraft || servicesDraft.sha !== d.sha) servicesDraft = { sha: d.sha, data: structuredClone(d.data) };
+    const data = servicesDraft.data;
+    data.install ??= { includes: [], extras: [] };
+    data.install.extras ??= [];
+    data.service ??= [];
+    const dirty = () => JSON.stringify(data) !== JSON.stringify(d.data);
+    const saveBtn = h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => {
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Публікую…';
+      try {
+        const r = await api('/services/save', { data });
+        if (showSaved(r, 'Послуги збережено. Сайти оновляться за 1-3 хвилини.')) { cache.services = null; servicesDraft = null; }
+      } catch (x) { state.notice = { kind: 'err', title: 'Послуги не збережено', text: x.message }; }
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } }, 'Зберегти й опублікувати');
+    const upd = () => { saveBtn.disabled = !dirty(); };
+    const body = h('div', {});
+    const fill = () => {
+      body.replaceChildren(
+        rowsCard('Що входить у стандартний монтаж', 'Список під ціною монтажу на сторінці «Монтаж». Саму ціну змінюй у вкладці «Курс і монтаж».',
+          data.install.includes, () => '', (list, i) => [h('input', { class: 'input svc-wide', value: list[i], maxlength: 80, placeholder: '3 метри траси', oninput: (e) => { list[i] = e.target.value; upd(); } })], fill, upd),
+        rowsCard('Додаткові роботи', 'Таблиця на сторінці «Монтаж». Ціна 0 або порожня: «за домовленістю».',
+          data.install.extras, () => ({ title: '', price: 0, unit: '' }), pricedRow, fill, upd),
+        rowsCard('Роботи сервісного центру', 'Список на сторінці «Гарантія і сервіс». Ціна 0 або порожня: ціну не показуємо.',
+          data.service, () => ({ title: '', price: 0, unit: '' }), pricedRow, fill, upd));
+      upd();
+    };
+    fill();
+    return h('section', {},
+      h('div', { class: 'toolbar2' },
+        h('p', { class: 'hint grow' }, 'Послуги однакові для обох сайтів. Ціни в гривнях, «від».'),
+        h('button', { class: 'btn', type: 'button', onclick: () => { servicesDraft = null; reload(); } }, 'Скасувати зміни'),
+        saveBtn),
+      body);
+  });
+}
+
+function pricedRow(list, i, upd) {
+  const s = list[i];
+  const inp = (k, attrs) => h('input', { class: 'input', value: k === 'price' ? (Number(s.price) > 0 ? s.price : '') : s[k] ?? '', oninput: (e) => { s[k] = e.target.value; upd(); }, ...attrs });
+  return [
+    inp('title', { maxlength: 120, placeholder: 'Додатковий метр траси', class: 'input svc-wide' }),
+    inp('price', { inputmode: 'numeric', placeholder: 'грн', class: 'input svc-price' }),
+    inp('unit', { maxlength: 30, placeholder: 'одиниця: за метр', class: 'input svc-unit' }),
+  ];
+}
+
+/** Картка зі списком рядків: додати, вище/нижче, видалити */
+function rowsCard(title, hint, list, blank, row, refill, upd) {
+  const move = (i, dlt) => { const j = i + dlt; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; refill(); };
+  return h('article', { class: 'card' },
+    h('h3', {}, title),
+    h('p', { class: 'hint' }, hint),
+    h('div', { class: 'list' }, list.length ? list.map((_, i) => h('div', { class: 'banner-row' },
+      ...row(list, i, upd),
+      h('button', { class: 'btn btn-small', type: 'button', disabled: i === 0, onclick: () => move(i, -1), 'aria-label': 'Вище' }, '↑'),
+      h('button', { class: 'btn btn-small', type: 'button', disabled: i === list.length - 1, onclick: () => move(i, 1), 'aria-label': 'Нижче' }, '↓'),
+      h('button', { class: 'btn btn-small btn-danger', type: 'button', onclick: () => { list.splice(i, 1); refill(); } }, 'Видалити'))) : [h('p', { class: 'hint' }, 'Порожньо.')]),
+    h('button', { class: 'btn btn-small', type: 'button', onclick: () => { list.push(blank()); refill(); } }, '+ Додати рядок'));
 }

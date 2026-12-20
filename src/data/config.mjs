@@ -5,7 +5,7 @@ import settings from './settings.json' with { type: 'json' };
 export const RATE = Number(settings.rate) || 46;
 
 // Поштовий сервіс для форм (mailer/, лист через SMTP). На VPS deploy.sh задає /api/mail (той самий домен),
-// інші збірки (GitHub Pages, локально) шлють заявки на сервіс львівського VPS.
+// інші збірки (локально) шлють заявки на сервіс львівського VPS.
 export const MAIL = ((typeof process !== 'undefined' && process.env.MAIL_ENDPOINT) || 'https://cooperandhunter.lviv.ua/api/mail').replace(/\/$/, '');
 
 // Статті однакові на обох сайтах. Порожньо: canonical на себе. На другому сайті тут адреса першого,
@@ -15,3 +15,9 @@ export const ARTICLES_CANONICAL = '';
 
 // Який це сайт для акційних банерів (src/data/banners.json, поле sites): 'lviv' або 'ternopil'.
 export const SITE_KEY = 'lviv';
+
+// Каталог виробника (PDF у public/docs): меню, головна, сторінка товару, llms.txt. Новий рік: поклади файл і зміни тут.
+export const CATALOG_PDF = { href: '/docs/cooper-hunter-catalog-2025.pdf', year: 2025 };
+
+// Google Analytics 4 (Measurement ID, G-...). Порожньо: аналітики на сайті немає.
+export const GA_ID = 'G-PV1BBVV1MN';

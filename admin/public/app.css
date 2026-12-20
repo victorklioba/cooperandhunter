@@ -189,3 +189,7 @@ textarea.input.tall { min-height: 360px; }
 .promo-red { background: #e3262d; }
 .promo-dark { background: #0f2a57; }
 .promo.off { opacity: .45; }
+/* Послуги */
+.svc-wide { flex: 1 1 220px; width: auto; }
+.svc-price { width: 7rem; }
+.svc-unit { width: 8rem; }

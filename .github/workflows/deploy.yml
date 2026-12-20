@@ -1,8 +1,11 @@
-name: Deploy to GitHub Pages
+# Сайт працює на VPS (cooperandhunter.lviv.ua, deploy/deploy.sh). Тут лише перевірка коду
+# (на кожен PR і push у main) і переадресація старої копії на GitHub Pages на справжній домен.
+name: Check and GitHub Pages redirect
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -11,21 +14,20 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      # Для власного домену: SITE_URL=https://cooperandhunter.lviv.ua, BASE_PATH=/
-      SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io', github.repository_owner) }}
-      BASE_PATH: ${{ vars.BASE_PATH || format('/{0}', github.event.repository.name) }}
-      # Поштовий сервіс для форм (docs/MAIL.md); без змінної https://cooperandhunter.lviv.ua/api/mail
-      MAIL_ENDPOINT: ${{ vars.MAIL_ENDPOINT }}
+      # Як на VPS: збірка для справжнього домену
+      SITE_URL: https://cooperandhunter.lviv.ua
+      BASE_PATH: /
+      MAIL_ENDPOINT: /api/mail
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -38,16 +40,22 @@ jobs:
         working-directory: admin
         run: npm ci --no-audit --no-fund && npm test
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - name: Сторінка-переадресація для GitHub Pages
+        run: node scripts/pages-redirect.mjs https://cooperandhunter.lviv.ua "/${{ github.event.repository.name }}" pages-redirect
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: pages-redirect
 
   deploy:
     needs: build
+    # Щоб узагалі не публікувати на Pages: Settings → Variables → DEPLOY_PAGES=false
+    # (або Settings → Pages → Unpublish site)
+    if: github.event_name != 'pull_request' && vars.DEPLOY_PAGES != 'false'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

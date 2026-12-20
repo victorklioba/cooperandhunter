@@ -209,6 +209,11 @@ export function createServer(config, { store, auth, google = null, orders = null
         const { b, uploads } = await body();
         return saved(await store.saveBanners(b.items, uploads, user));
       }
+      if (req.method === 'GET' && path === '/admin/api/services') return send(res, 200, await store.services());
+      if (req.method === 'POST' && path === '/admin/api/services/save') {
+        const { b } = await body();
+        return saved(await store.saveServices(b.data, user));
+      }
       if (req.method === 'GET' && path === '/admin/api/history') return send(res, 200, await store.history());
       if (req.method === 'POST' && path === '/admin/api/history/plan') {
         const { b } = await body();

@@ -6,6 +6,7 @@ import Icon from '../../components/Icon.astro';
 import { products, categories, type Product } from '../../lib/catalog';
 import { SITE, url, priceLabel, formatUah } from '../../lib/site';
 import { INSTALL_PRICE, INSTALL_PRICE_TEXT } from '../../data/install.mjs';
+import { CATALOG_PDF } from '../../data/config.mjs';
 
 export function getStaticPaths() {
   return products.map((p) => ({ params: { slug: p.slug }, props: { p } }));
@@ -135,7 +136,7 @@ const ld = {
           <h2 class="text-2xl font-bold">Документи</h2>
           <ul class="mt-4 space-y-2 text-[15px]">
             {p.pdf && <li><a href={url(p.pdf)} target="_blank" rel="noopener" class="flex items-center gap-2 text-cold hover:underline"><Icon name="doc" class="h-5 w-5" />Інструкція серії (PDF)</a></li>}
-            <li><a href={url('/docs/cooper-hunter-catalog-2025.pdf')} target="_blank" rel="noopener" class="flex items-center gap-2 text-cold hover:underline"><Icon name="doc" class="h-5 w-5" />Каталог Cooper&Hunter 2025 (PDF)</a></li>
+            <li><a href={url(CATALOG_PDF.href)} target="_blank" rel="noopener" class="flex items-center gap-2 text-cold hover:underline"><Icon name="doc" class="h-5 w-5" />Каталог Cooper&Hunter {CATALOG_PDF.year} (PDF)</a></li>
           </ul>
         </section>
       </div>

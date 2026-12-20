@@ -2,8 +2,9 @@
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import { SITE, url, jsonLdSafe } from '../lib/site';
-import { categories } from '../lib/catalog';
+import { shownCategories as categories } from '../lib/catalog';
 import { INSTALL_PRICE_TEXT } from '../data/install.mjs';
+import { CATALOG_PDF } from '../data/config.mjs';
 
 interface Props {
   title: string;
@@ -206,7 +207,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
           <ul class="space-y-2 text-[14px]">
             {nav.slice(1).map((n) => <li><a href={url(n.href)} class="hover:text-white">{n.label}</a></li>)}
             <li><a href={url('/backcall/')} class="hover:text-white">Зворотний зв'язок</a></li>
-            <li><a href={url('/docs/cooper-hunter-catalog-2025.pdf')} class="hover:text-white" target="_blank" rel="noopener">Каталог 2025 (PDF)</a></li>
+            <li><a href={url(CATALOG_PDF.href)} class="hover:text-white" target="_blank" rel="noopener">Каталог {CATALOG_PDF.year} (PDF)</a></li>
           </ul>
         </div>
         <div>

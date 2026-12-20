@@ -15,7 +15,7 @@ series: [arctic, daytona, supreme-continental, majesty, vip, supreme]
 
 Кожна серія має нижню межу роботи на обігрів. Для квартири, де кондиціонер буде основним або допоміжним опаленням, обирайте моделі для північного клімату:
 
-- до **-30 °C**: [VIP Inverter](/catalog/nastinni-kondytsionery/vip/), [Supreme Inverter](/catalog/nastinni-kondytsionery/supreme/);
+- до **-30 °C**: [Supreme Inverter](/catalog/nastinni-kondytsionery/supreme/);
 - до **-25 °C**: [Arctic NG](/catalog/nastinni-kondytsionery/arctic/), [Daytona](/catalog/nastinni-kondytsionery/daytona/), [Majesty](/catalog/nastinni-kondytsionery/majesty/), [Supreme Continental](/catalog/nastinni-kondytsionery/supreme-continental/);
 - до **-15 °C**: [Vital Inverter NG](/catalog/nastinni-kondytsionery/vital/), підходить для міжсезоння і м'яких зим.
 

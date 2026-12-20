@@ -2,7 +2,7 @@
 import Page from '../layouts/Page.astro';
 import MapEmbed from '../components/MapEmbed.astro';
 import { SITE, url } from '../lib/site';
-const services = ['Чистка внутрішнього і зовнішнього блоків', 'Прочистка дренажу', 'Заправка фреоном', 'Діагностика і ремонт', 'Чистка кондиціонерів інших брендів'];
+import { SERVICES, servicePrice } from '../data/services.mjs';
 ---
 <Page title="Авторизований сервісний центр Cooper&Hunter у Львові" h1="Авторизований сервісний центр Cooper&Hunter" crumb="Гарантія і сервіс" eyebrow="Сервісний центр у Львові" description="Сервісне обслуговування кондиціонерів Cooper&Hunter у Львові: чистка, прочистка дренажу, заправка фреоном, гарантійний ремонт. Тел. (097) 310-15-65.">
   <div class="grid grid-cols-1 border-y border-ink lg:grid-cols-[1.3fr_1fr]">
@@ -10,7 +10,7 @@ const services = ['Чистка внутрішнього і зовнішньог
       <p class="eyebrow">Замовити сервіс</p>
       <a href={`tel:${SITE.service[0].tel}`} class="mono mt-3 block text-4xl font-medium text-heat sm:text-5xl">{SITE.service[0].label}</a>
       <ul class="mt-6 grid grid-cols-1 gap-x-8 gap-y-2 text-[15px] sm:grid-cols-2">
-        {services.map((s) => <li class="flex items-baseline gap-3"><span class="h-px w-3 shrink-0 translate-y-[-4px] bg-heat"></span>{s}</li>)}
+        {SERVICES.map((s) => <li class="flex items-baseline gap-3"><span class="h-px w-3 shrink-0 translate-y-[-4px] bg-heat"></span><span>{s.title}{servicePrice(s) && <span class="mono ml-2 text-[13px] whitespace-nowrap text-mute">{servicePrice(s)}</span>}</span></li>)}
       </ul>
     </div>
     <dl class="divide-y divide-line border-t border-line text-[15px] lg:border-t-0 lg:border-l lg:pl-10">

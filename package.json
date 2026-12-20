@@ -3,17 +3,15 @@
   "type": "module",
   "version": "1.0.0",
   "private": true,
-  "description": "Фірмовий магазин Cooper&Hunter у Львові. Новий фронтенд (Astro + Tailwind): GitHub Pages або власний VPS (nginx).",
+  "description": "Фірмовий магазин Cooper&Hunter у Львові. Astro + Tailwind, власний VPS (nginx).",
   "engines": {
     "node": ">=22.23.4",
     "npm": ">=10"
   },
   "scripts": {
-    "fetch:catalog": "node scripts/fetch-catalog.mjs",
     "import:heat-pumps": "node scripts/import-heat-pumps.mjs",
     "dev": "astro dev",
     "build": "astro build && node scripts/postbuild.mjs && node scripts/og-images.mjs",
-    "build:offline": "npm run build",
     "preview": "astro preview",
     "check": "astro check"
   },

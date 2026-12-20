@@ -183,7 +183,7 @@ function loginView() {
 }
 
 // ---------- шапка ----------
-const TABS = [['products', 'Товари'], ['settings', 'Курс і монтаж'], ['orders', 'Замовлення'], ['articles', 'Статті'], ['banners', 'Банери'], ['history', 'Історія']];
+const TABS = [['products', 'Товари'], ['settings', 'Курс і монтаж'], ['orders', 'Замовлення'], ['articles', 'Статті'], ['banners', 'Банери'], ['services', 'Послуги'], ['history', 'Історія']];
 function topView() {
   const tab = (id, label) => h('button', { class: 'tab', type: 'button', 'aria-selected': String(state.tab === id), onclick: () => { state.tab = id; render(); } }, label);
   return h('header', { class: 'top' }, h('div', { class: 'top-in' },
@@ -587,7 +587,7 @@ function watchDeploy(expected) {
 // ---------- рендер ----------
 function tabView() {
   // Інші вкладки описані в more.js
-  const views = { settings: settingsView, products: productsView, orders: ordersView, articles: articlesView, banners: bannersView, history: historyView };
+  const views = { settings: settingsView, products: productsView, orders: ordersView, articles: articlesView, banners: bannersView, services: servicesView, history: historyView };
   return (views[state.tab] || productsView)();
 }
 

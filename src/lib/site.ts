@@ -1,4 +1,4 @@
-import { MAIL, RATE } from '../data/config.mjs';
+import { MAIL, RATE, GA_ID } from '../data/config.mjs';
 
 export const SITE = {
   name: 'Cooper&Hunter Львів',
@@ -24,12 +24,12 @@ export const SITE = {
   globalNews: 'https://cooperandhunter.com/en/news/',
   mail: MAIL,
   rate: RATE,
-  gaId: 'G-PV1BBVV1MN',
+  gaId: GA_ID,
 };
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-/** Шлях з урахуванням base (GitHub Pages під /cooperandhunter/). */
+/** Шлях з урахуванням base (BASE_PATH, зазвичай /). */
 export function url(path = '/'): string {
   if (/^(https?:|mailto:|tel:|#)/.test(path)) return path;
   const p = path.startsWith('/') ? path : `/${path}`;

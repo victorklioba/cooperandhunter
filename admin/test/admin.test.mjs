@@ -11,7 +11,7 @@ import { applyChanges, listProducts, nextCode, toJson, FILES, ValidationError } 
 import { hashPassword, verifyPassword, parseUsers, createAuth } from '../lib/auth.mjs';
 import { createStore } from '../lib/store.mjs';
 import { createServer, loadConfig, decodeImage } from '../server.mjs';
-import { parseArticle, serializeArticle, cleanArticle, cleanBanners } from '../lib/content.mjs';
+import { parseArticle, serializeArticle, cleanArticle, cleanBanners, cleanServices } from '../lib/content.mjs';
 import { createOrders, parseOrderFiles } from '../lib/orders.mjs';
 
 const root = new URL('../../', import.meta.url);
@@ -192,6 +192,7 @@ const ARTICLE = readFileSync(new URL('src/content/articles/chystka-kondytsionera
 const repoWith = () => ({ sha: 'a', files: {
   ...Object.fromEntries(Object.entries(FILES).map(([k, p]) => [p, rawFiles[k]])),
   'src/data/banners.json': '{\n "items": []\n}\n',
+  'src/data/services.json': readFileSync(new URL('src/data/services.json', root), 'utf8'),
   'src/content/articles/chystka-kondytsionera.md': ARTICLE,
 } });
 
@@ -494,4 +495,42 @@ test('журнал заявок: читання з кількох сайтів �
   assert.equal(r.orders[0].statusBy, 'andy');
   assert.equal(r.orders[0].note, 'передзвонили');
   await assert.rejects(orders.setStatus('cooperandhunter:a1', 'bogus', '', 'andy'), /статус/);
+});
+
+test('послуги: перевірка і збереження в обидва репозиторії', async () => {
+  const c = cleanServices({ install: { includes: [' 3 метри траси ', ''], extras: [{ title: 'Додатковий метр траси', price: '1 200', unit: 'за метр' }] }, service: [{ title: 'Чистка', price: '' }] });
+  assert.deepEqual(c.install.includes, ['3 метри траси']);
+  assert.deepEqual(c.install.extras[0], { title: 'Додатковий метр траси', price: 1200, unit: 'за метр' });
+  assert.equal(c.service[0].price, 0);
+  assert.throws(() => cleanServices({ install: { includes: [] }, service: [{ title: 'x' }] }), /монтаж/);
+  assert.throws(() => cleanServices({ install: { includes: ['x'] }, service: [{ title: 'x', price: -5 }] }), /ціна/);
+  assert.throws(() => cleanServices({ install: { includes: ['x'] }, service: [{ title: '' }] }), /Заповни/);
+
+  const repos = { 'o/lviv': repoWith(), 'o/tr': repoWith() };
+  const gh = fakeGitHub(repos);
+  const store = createStore({ gh, categories, targets: [{ repo: 'o/lviv', name: 'lviv' }, { repo: 'o/tr', name: 'tr' }], processImage: async (b) => b, log: { warn() {} } });
+  const cur = await store.services();
+  assert.ok(cur.supported);
+  cur.data.install.extras.push({ title: 'Штробування', price: 500, unit: 'за метр' });
+  cur.data.service[0].price = 1500;
+  const r = await store.saveServices(cur.data, 'andy');
+  assert.ok(r.results.every((x) => x.sha && !x.error));
+  for (const repo of Object.values(repos)) {
+    const d = JSON.parse(repo.files['src/data/services.json']);
+    assert.equal(d.install.extras[0].title, 'Штробування');
+    assert.equal(d.service[0].price, 1500);
+  }
+  assert.match(gh.done.at(-1).message, /додаткові роботи: додано «Штробування»/);
+  const h = await store.history();
+  assert.ok(h.items.some((x) => /послуги|Штробування/.test(x.title)));
+});
+
+test('перейменування товару в адмінці зберігає першу назву для старих адрес', () => {
+  const data = { catalog: JSON.parse(rawFiles.catalog), heatPumps: JSON.parse(rawFiles.heatPumps), settings: JSON.parse(rawFiles.settings) };
+  const item = Object.values(data.catalog.categories['nastinni-kondytsionery']).flat().find((m) => !m.oldName);
+  const first = item.name;
+  applyChanges(data, categories, { update: [{ code: item.code, set: { name: 'CH-TEST-1' } }] });
+  applyChanges(data, categories, { update: [{ code: item.code, set: { name: 'CH-TEST-2' } }] });
+  assert.equal(item.name, 'CH-TEST-2');
+  assert.equal(item.oldName, first);
 });
