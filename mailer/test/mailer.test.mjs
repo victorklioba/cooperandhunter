@@ -1,3 +1,4 @@
+import http from 'node:http';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { SMTPServer } from 'smtp-server';
@@ -5,7 +6,7 @@ import { createServer, loadConfig, pricesLoader } from '../server.mjs';
 import { writeFileSync, mkdtempSync, utimesSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { validate, compose, rateLimiter } from '../lib.mjs';
+import { validate, compose, rateLimiter, clientKey } from '../lib.mjs';
 
 const inbox = [];
 let smtp, app, base;
@@ -175,4 +176,48 @@ test('кожна заявка записується в журнал для ад
   assert.equal(o.items.length, 2);
   assert.ok(lines.some((x) => x.kind === 'backcall'));
   assert.equal(new Set(lines.map((x) => x.id)).size, lines.length, 'id унікальні');
+});
+
+test('невірні запити отримують 400, а сервіс працює далі', async () => {
+  const sent = [];
+  const s = createServer(loadConfig({ SITE_URL: 'https://shop.example', SMTP_HOST: 'x', MAIL_FROM: 'a@shop.example', MAIL_TO: 'b@shop.example', RATE_MAX: '50' }), { sendMail: async (m) => { sent.push(m); } });
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  const port = s.address().port;
+  const raw = (method, path, parts = []) => new Promise((resolve, reject) => {
+    const q = http.request({ port, host: '127.0.0.1', method, path, headers: { 'Content-Type': 'application/json', Origin: 'https://shop.example' } }, (r) => { r.resume(); r.on('end', () => resolve(r.statusCode)); });
+    q.on('error', reject);
+    q.setTimeout(3000, () => q.destroy(new Error('немає відповіді')));
+    (async () => { for (const p of parts) { q.write(p); await new Promise((r) => setTimeout(r, 50)); } q.end(); })();
+  });
+  try {
+    assert.equal(await raw('GET', '//:/x'), 400);
+    const bad = { toString: 1, valueOf: 1 };
+    const ok = { elapsed: 9999, name: 'Їжак', phone: '0671234567', message: 'Передзвоніть' };
+    for (const f of ['elapsed', 'name', 'phone', 'email', 'message']) {
+      assert.equal(await raw('POST', '/api/mail/backcall', [JSON.stringify({ ...ok, [f]: bad })]), 400, f);
+    }
+    const item = { name: 'CH-S09', code: '1', qty: 1, price: 100 };
+    for (const f of ['name', 'code', 'qty', 'price']) {
+      assert.equal(await raw('POST', '/api/mail/order', [JSON.stringify({ ...ok, orderId: 'a1', items: [{ ...item, [f]: bad }] })]), 400, f);
+    }
+    assert.equal(await raw('POST', '/api/mail/order', [JSON.stringify({ ...ok, orderId: 'a1', items: [{ ...item, price: 1e300 }] })]), 400);
+    for (const body of ['null', '[]', '1', '']) assert.equal(await raw('POST', '/api/mail/order', [body]), 400);
+    assert.equal(sent.length, 0);
+    // Літера, розрізана між двома частинами запиту, не псується
+    const buf = Buffer.from(JSON.stringify(ok));
+    const cut = buf.indexOf(Buffer.from('Їжак')) + 1;
+    assert.equal(await raw('POST', '/api/mail/backcall', [buf.subarray(0, cut), buf.subarray(cut)]), 200);
+    assert.match(sent[0].subject, /Їжак/);
+  } finally { s.close(); }
+});
+
+test('ліміт: IPv6 рахується за мережею /64', () => {
+  assert.equal(clientKey('2001:db8:1:2:aaaa::1'), clientKey('2001:0db8:0001:0002:ffff:1:2:3'));
+  assert.notEqual(clientKey('2001:db8:1:2::1'), clientKey('2001:db8:1:3::1'));
+  assert.equal(clientKey('2001:db8::1'), '2001:db8:0:0::/64');
+  assert.equal(clientKey('::ffff:1.2.3.4'), '1.2.3.4');
+  assert.equal(clientKey('1.2.3.4'), '1.2.3.4');
+  const allow = rateLimiter({ max: 2 });
+  assert.deepEqual([1, 2, 3].map((n) => allow(`2001:db8:1:2::${n}`)), [true, true, false]);
+  assert.equal(allow('2001:db8:9:9::1'), true);
 });

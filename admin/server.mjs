@@ -160,6 +160,7 @@ export function createServer(config, { store, auth, google = null, orders = null
         if (!auth.allowed(ip)) return send(res, 429, { error: 'Забагато спроб. Спробуй через 15 хвилин.' });
         let body;
         try { body = JSON.parse((await readBody(req, MAX_LOGIN)).toString('utf8')); } catch { return send(res, 400, { error: 'Невірний запит' }); }
+        if (typeof body?.login !== 'string' || typeof body.password !== 'string') return send(res, 400, { error: 'Невірний запит' });
         const t = auth.login(body.login, body.password, ip);
         if (!t) return send(res, 401, { error: 'Невірний логін або пароль' });
         return send(res, 200, { user: auth.session(t).user }, { 'Set-Cookie': sessionCookie(t) });
@@ -180,6 +181,7 @@ export function createServer(config, { store, auth, google = null, orders = null
         try { b = JSON.parse((await readBody(req, MAX_SAVE)).toString('utf8')); } catch (e) {
           throw Object.assign(new Error('bad body'), { status: e.status === 413 ? 413 : 400 });
         }
+        if (!b || typeof b !== 'object' || Array.isArray(b)) throw Object.assign(new Error('bad body'), { status: 400 });
         const uploads = {};
         for (const [id, dataUrl] of Object.entries(b.uploads || {})) {
           if (!/^[\w-]{1,40}$/.test(id)) throw new ValidationError('Невірний запит');

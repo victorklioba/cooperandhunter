@@ -534,3 +534,48 @@ test('перейменування товару в адмінці зберіга
   assert.equal(item.name, 'CH-TEST-2');
   assert.equal(item.oldName, first);
 });
+
+test('перебір паролів з однієї мережі IPv6 /64 рахується разом', () => {
+  const auth = createAuth({ users: new Map([['anna', hashPassword('correct horse battery')]]) });
+  for (let i = 1; i <= 10; i++) {
+    assert.equal(auth.allowed(`2001:db8:1:2::${i}`), true);
+    assert.equal(auth.login('anna', 'wrong', `2001:db8:1:2::${i}`), null);
+  }
+  assert.equal(auth.allowed('2001:db8:1:2::99'), false);
+  assert.equal(auth.allowed('2001:db8:1:3::1'), true);
+});
+
+test('стаття: перенос рядка в полях не ламає файл, код у тексті не проходить', () => {
+  const data = { title: 'Як вибрати', description: 'опис '.repeat(20), excerpt: 'Перший рядок\nдругий\r\n---\nтретій', date: '2026-12-21' };
+  const a = cleanArticle({ slug: 'yak-vybraty', data, body: 'Текст' }, categories);
+  assert.equal(parseArticle(serializeArticle(a)).data.excerpt, 'Перший рядок другий --- третій');
+  const body = (b) => () => cleanArticle({ slug: 'yak-vybraty', data, body: b }, categories);
+  for (const bad of ['<script>x</script>', '<img src=x onerror=alert(1)>', '<img src="x"onerror=alert(1)>', '[тут](javascript:alert(1))', '[тут](JavaScript&#58;alert(1))', '<iframe srcdoc="x"></iframe>']) {
+    assert.throws(body(bad), ValidationError, bad);
+  }
+  for (const good of ['**Жирний** [каталог](/catalog/)', 'Температура < 5 і режим on = так', '<div class="note">Порада</div>']) assert.doesNotThrow(body(good), good);
+  assert.throws(() => cleanArticle({ slug: 'a', data: { ...data, image: '/img/../../x.png' }, body: 'x' }, categories), ValidationError);
+  assert.throws(() => cleanBanners([{ title: 'x', link: '//evil.example' }]), ValidationError);
+});
+
+test('назва товару: без літер або задовга для адреси не приймається', () => {
+  const set = (name) => () => applyChanges(fresh(), categories, { settings: {}, add: [{ code: 799001, set: { name, category: 'nastinni-kondytsionery', series: categories.find((c) => c.slug === 'nastinni-kondytsionery').series[0].slug } }] });
+  assert.throws(set('+++'), ValidationError);
+  assert.throws(set('щ'.repeat(150)), ValidationError);
+  assert.doesNotThrow(set('Кондиціонер CH-S09TEST'));
+});
+
+test('журнал заявок: пошкоджений файл статусів не затирається', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'orders-'));
+  const file = join(dir, 'orders.jsonl');
+  const statusFile = join(dir, 'status.json');
+  writeFileSync(file, `${JSON.stringify({ id: 'a1', at: '2026-12-21T10:00:00Z', kind: 'backcall', name: 'Іван' })}\n`);
+  writeFileSync(statusFile, '{"обірвано');
+  const orders = createOrders({ files: [{ site: 's', path: file }], statusFile });
+  const l = await orders.list();
+  assert.equal(l.orders.length, 1);
+  assert.equal(l.problems.length, 1);
+  await assert.rejects(orders.setStatus('s:a1', 'done', '', 'anna'));
+  assert.equal(readFileSync(statusFile, 'utf8'), '{"обірвано');
+  await assert.rejects(orders.setStatus('s:a1', 'constructor', '', 'anna'), ValidationError);
+});

@@ -11,7 +11,12 @@ export const itemPrice = (i: Pick<CartItem, 'priceUsd' | 'uah'>) => i.uah ?? pri
 export const fmt = (n: number) => new Intl.NumberFormat('uk-UA').format(n) + ' грн';
 
 export function getCart(): CartItem[] {
-  try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
+  try {
+    // Пошкоджений запис у браузері не має ламати сторінку
+    const v: unknown = JSON.parse(localStorage.getItem(KEY) || '[]');
+    if (!Array.isArray(v)) return [];
+    return v.filter((i) => i && typeof i.name === 'string' && typeof i.url === 'string' && typeof i.image === 'string' && Number.isInteger(i.qty) && i.qty > 0);
+  } catch { return []; }
 }
 /** Монтаж прив'язаний до свого товару: зникає разом з ним і не перевищує його кількість. */
 function normalize(items: CartItem[]): CartItem[] {

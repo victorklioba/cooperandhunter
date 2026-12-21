@@ -50,13 +50,13 @@ const hasWifi = items.some((p) => /wi-?fi/i.test(p.name));
   </aside>
 
   <div class="min-w-0">
-    <div class="mb-4 flex items-center justify-between gap-3">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <p class="text-[14px] text-mute">Знайдено: <b data-grid-count class="text-ink">{sorted.length}</b></p>
-      <div class="flex items-center gap-2">
+      <div class="flex min-w-0 items-center gap-2">
         <button type="button" class="btn-ghost !min-h-10 !px-3 !text-sm lg:hidden" data-filters-open>
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5h18M6 12h12M10 19h4"/></svg>Фільтри<span data-active-count class="hidden rounded-full bg-cold px-1.5 text-[11px] text-white"></span>
         </button>
-        <select class="h-10 rounded-[10px] border border-line bg-white px-3 text-sm" data-sort aria-label="Сортування">
+        <select class="h-10 min-w-0 rounded-[10px] border border-line bg-white px-3 text-sm" data-sort aria-label="Сортування">
           <option value="default">Спершу в наявності</option>
           <option value="price-asc">Від дешевих</option>
           <option value="price-desc">Від дорогих</option>

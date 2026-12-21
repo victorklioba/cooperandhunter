@@ -31,7 +31,7 @@ import { SITE } from '../lib/site';
     </aside>
   </div>
   <script>
-    import { isBot, normalizePhone, send, setBusy } from '../scripts/forms';
+    import { isBot, normalizePhone, isEmail, send, setBusy } from '../scripts/forms';
     const form = document.querySelector<HTMLFormElement>('[data-backcall]')!;
     const err = form.querySelector<HTMLElement>('[data-error]')!;
     const showErr = (m: string) => { err.textContent = m; err.classList.remove('hidden'); };
@@ -45,6 +45,7 @@ import { SITE } from '../lib/site';
       const email = String(f.get('email') || '').trim();
       if (!name || !message) return showErr("Заповніть ім'я та повідомлення.");
       if (!phone) return showErr('Вкажіть коректний номер телефону, наприклад 067 123 45 67.');
+      if (email && !isEmail(email)) return showErr('Перевірте email або залиште поле порожнім.');
       if (isBot(form)) return showErr('Спробуйте ще раз за кілька секунд.');
       const btn = form.querySelector<HTMLButtonElement>('button[type=submit]');
       setBusy(btn, true);
