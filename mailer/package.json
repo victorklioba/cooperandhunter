@@ -12,9 +12,9 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "nodemailer": "^10.6.7"
+    "nodemailer": "^10.6.8"
   },
   "devDependencies": {
-    "smtp-server": "^3.21.12"
+    "smtp-server": "^3.22.1"
   }
 }
