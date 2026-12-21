@@ -35,13 +35,19 @@ export function createOrders({ files, statusFile, limit = 1000 }) {
   let queue = Promise.resolve();
   const lock = (fn) => { const r = queue.then(fn, fn); queue = r.catch(() => {}); return r; };
   const readStatus = async () => {
-    try { return JSON.parse(await readFile(statusFile, 'utf8')); } catch { return {}; }
+    let raw;
+    try { raw = await readFile(statusFile, 'utf8'); } catch (e) {
+      if (e.code === 'ENOENT') return {};
+      throw e;
+    }
+    return JSON.parse(raw);
   };
 
   async function list() {
-    const status = await readStatus();
     const all = [];
     const problems = [];
+    // Пошкоджений файл статусів: заявки все одно показуємо, але новим записом його не затираємо (setStatus поверне помилку)
+    const status = await readStatus().catch((e) => { problems.push(`статуси заявок: ${e.message}`); return {}; });
     for (const f of files) {
       const { lines, error } = await readLines(f.path);
       if (error) problems.push(`${f.site}: ${error}`);
@@ -57,7 +63,7 @@ export function createOrders({ files, statusFile, limit = 1000 }) {
 
   async function setStatus(key, value, note, user) {
     if (typeof key !== 'string' || key.length > 120) throw new ValidationError('Невірна заявка');
-    if (!STATUSES[value]) throw new ValidationError('Невірний статус');
+    if (!Object.hasOwn(STATUSES, String(value))) throw new ValidationError('Невірний статус');
     const n = String(note ?? '').trim().slice(0, 500);
     return lock(async () => {
       const status = await readStatus();

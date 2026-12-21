@@ -11,11 +11,12 @@ export const SITES = ['lviv', 'ternopil'];
 const fail = (m) => { throw new ValidationError(m); };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const LINK_RE = /^(\/[^\s"'<>]*|https:\/\/[^\s"'<>]+)$/;
+const LINK_RE = /^(\/(?!\/)[^\s"'<>]*|https:\/\/[^\s"'<>]+)$/;
 const IMAGE_RE = /^\/img\/[\w./-]+\.(webp|jpg|jpeg|png|svg)$/;
 
 const text = (v, max, name, { required = false, min = 0 } = {}) => {
-  const s = String(v ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').trim();
+  // Усі ці поля в один рядок: перенос (Enter в анонсі чи описі) зламав би заголовок файлу статті і збірку сайту
+  const s = String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\s]+/g, ' ').trim();
   if (required && !s) fail(`Заповни поле «${name}»`);
   if (s && s.length < min) fail(`«${name}»: щонайменше ${min} символів (зараз ${s.length})`);
   if (s.length > max) fail(`«${name}»: до ${max} символів (зараз ${s.length})`);
@@ -27,9 +28,17 @@ const date = (v, name, required = false) => {
   if (!DATE_RE.test(s) || Number.isNaN(Date.parse(s))) fail(`«${name}»: дата у форматі РРРР-ММ-ДД`);
   return s;
 };
+// Стаття стає частиною сайту: код у тексті виконувався б у кожного відвідувача
+const UNSAFE_HTML = [
+  /<\s*\/?\s*(script|style|object|embed|form|base|meta|link|svg|math)\b/i,
+  /<[a-z][^>]*[\s/"']on[a-z]+\s*=/i,
+  /(javascript|vbscript)\s*(:|&#0*58;?|&#x0*3a;?|&colon;)/i,
+  /<[a-z][^>]*\ssrcdoc\s*=/i,
+];
+
 const image = (v, name) => {
   const s = String(v ?? '').trim();
-  if (s && !IMAGE_RE.test(s) && !s.startsWith('upload:')) fail(`«${name}»: невірний шлях до фото`);
+  if (s && (!IMAGE_RE.test(s) || s.includes('..')) && !/^upload:[\w-]{1,40}$/.test(s)) fail(`«${name}»: невірний шлях до фото`);
   return s;
 };
 
@@ -82,6 +91,7 @@ export function cleanArticle(input, categories) {
   const body = String(input.body ?? '').replace(/\r\n?/g, '\n').replace(/\s+$/, '');
   if (!body.trim()) fail('Напиши текст статті');
   if (body.length > 100_000) fail('Текст завеликий (до 100 000 символів)');
+  if (UNSAFE_HTML.some((re) => re.test(body))) fail('У тексті статті є код (script, форма або обробник події). Використовуй звичайний Markdown.');
   // Межа файлу --- у тексті зламала б розбір
   if (/^---\s*$/m.test(body)) fail('Рядок «---» у тексті не можна: це межа заголовка файлу. Для лінії використовуй «***».');
   return { slug, data: out, body };

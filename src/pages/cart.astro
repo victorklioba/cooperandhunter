@@ -49,7 +49,7 @@ import { SITE, url } from '../lib/site';
 
   <script>
     import { getCart, saveCart, fmt, itemPrice, type CartItem } from '../scripts/cart';
-    import { isBot, normalizePhone, send, setBusy } from '../scripts/forms';
+    import { isBot, normalizePhone, isEmail, send, setBusy } from '../scripts/forms';
 
     const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
     const base = window.CH.base;
@@ -89,7 +89,7 @@ import { SITE, url } from '../lib/site';
       if (!t) return;
       const items = getCart();
       const i = Number(t.dataset.inc ?? t.dataset.dec ?? t.dataset.del);
-      if (t.dataset.inc) items[i].qty++;
+      if (t.dataset.inc) items[i].qty = Math.min(999, items[i].qty + 1);
       else if (t.dataset.dec) items[i].qty = Math.max(1, items[i].qty - 1);
       else if (t.dataset.del) items.splice(i, 1);
       saveCart(items);
@@ -130,13 +130,14 @@ import { SITE, url } from '../lib/site';
       const phone = normalizePhone(String(f.get('Phone') || ''));
       if (!name) return showErr("Вкажіть ім'я.");
       if (!phone) return showErr('Вкажіть коректний номер телефону, наприклад 067 123 45 67.');
+      const email = String(f.get('Email') || '').trim();
+      if (email && !isEmail(email)) return showErr('Перевірте email або залиште поле порожнім.');
       if (isBot(form)) return showErr('Спробуйте ще раз за кілька секунд.');
       const orderId = crypto.randomUUID().split('-')[0];
       const notes = String(f.get('notes') || '').trim();
       const btn = form.querySelector<HTMLButtonElement>('button[type=submit]');
       setBusy(btn, true);
       try {
-        const email = String(f.get('Email') || '').trim();
         await send(form, 'order', {
           orderId, name, phone, email, message: notes,
           items: items.map((i) => ({ name: i.name, code: i.code > 0 ? String(i.code) : '', qty: i.qty, price: itemPrice(i) })),

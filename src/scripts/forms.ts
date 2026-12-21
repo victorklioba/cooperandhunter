@@ -17,6 +17,9 @@ export function normalizePhone(v: string): string | null {
   return null;
 }
 
+/** Та сама перевірка, що й у поштовому сервісі: інакше заявка з опискою в email відхилялась би без пояснення. */
+export const isEmail = (v: string) => v.length <= 120 && /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]{2,}$/.test(v);
+
 export interface MailData { [k: string]: unknown }
 
 /** kind: 'order' (кошик) або 'backcall' (зворотний дзвінок). */

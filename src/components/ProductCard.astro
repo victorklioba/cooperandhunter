@@ -36,7 +36,7 @@ const specs = p.cardSpecs.length ? p.cardSpecs : [
     {specs.length > 0 && <p class="mt-1.5 text-[12px] text-ink-2 sm:hidden">{specs.slice(0, 2).map(([, v]) => v).join(' · ')}</p>}
     <div class="mt-auto pt-3">
       <p class="text-[12px]"><span data-live-stock data-state={p.inStock ? 'in' : 'out'} class="font-medium data-[state=in]:text-ok data-[state=out]:text-warn">{p.inStock ? '✓ В наявності' : 'Під замовлення'}</span></p>
-      <div class="mt-1 flex items-center justify-between gap-2">
+      <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
         <p class="text-[1.1rem] font-bold whitespace-nowrap text-ink sm:text-[1.3rem]" data-live-price>{priceLabel(p.price)}</p>
         {p.price > 0 ? <button type="button" class="relative z-10 inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-heat px-3 text-[14px] font-semibold text-white transition-colors hover:bg-heat-2 sm:px-4" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-uah={p.price} data-image={p.image} data-url={`/product/${p.slug}/`} aria-label={`Купити ${p.name}`}>
           <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272"/></svg>

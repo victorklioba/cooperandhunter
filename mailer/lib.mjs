@@ -1,10 +1,13 @@
 // Перевірка заявок з форм сайту і текст листа. Без мережі, щоб легко тестувати.
 
+const MAX_PRICE = 10_000_000;
 const LIMITS = { name: 100, phone: 30, email: 120, message: 2000, products: 4000, orderId: 32 };
 
 /** Прибирає керівні символи (окрім переносу рядка в довгих полях) і обрізає пробіли. */
 function clean(v, max, multiline = false) {
   if (v == null) return '';
+  // Об'єкт чи список замість тексту: невірне поле
+  if (typeof v === 'object') return null;
   let s = String(v);
   s = multiline ? s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '') : s.replace(/[\u0000-\u001F\u007F]/g, ' ');
   s = s.trim();
@@ -29,7 +32,7 @@ export function validate(kind, body, { minFillMs = 2500 } = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, status: 400, error: 'bad_body' };
   // Пастка для ботів: приховане поле має бути порожнім, а форму не заповнюють швидше за 2.5 с
   if (body.website) return { ok: false, status: 400, error: 'spam' };
-  const elapsed = Number(body.elapsed);
+  const elapsed = typeof body.elapsed === 'object' ? NaN : Number(body.elapsed);
   if (!Number.isFinite(elapsed) || elapsed < minFillMs) return { ok: false, status: 400, error: 'too_fast' };
 
   const name = clean(body.name, LIMITS.name);
@@ -55,10 +58,11 @@ export function validate(kind, body, { minFillMs = 2500 } = {}) {
     const list = [];
     for (const it of items) {
       const title = clean(it?.name, 300);
+      if (typeof it?.qty === 'object' || (it?.price != null && typeof it.price === 'object')) return { ok: false, status: 400, error: 'items' };
       const qty = Number(it?.qty);
       const price = Number(it?.price ?? 0);
       const code = clean(it?.code ?? '', 40);
-      if (!title || code === null || !Number.isInteger(qty) || qty < 1 || qty > 999 || !Number.isFinite(price) || price < 0) {
+      if (!title || code === null || !Number.isInteger(qty) || qty < 1 || qty > 999 || !Number.isFinite(price) || price < 0 || price > MAX_PRICE) {
         return { ok: false, status: 400, error: 'items' };
       }
       list.push({ name: title, qty, price: Math.round(price), code });
@@ -114,11 +118,28 @@ export function compose(kind, d, { label = '', site = '', prices = null } = {}) 
   return { subject, text: lines.join('\n') + '\n' };
 }
 
+/**
+ * Ключ відвідувача для лімітів. IPv6 рахуємо за мережею /64: її цілком отримує один абонент,
+ * інакше ліміт обходився б зміною адреси в межах своєї мережі.
+ */
+export function clientKey(ip) {
+  const s = String(ip || '').toLowerCase().split('%')[0];
+  const v4 = /^(?:::ffff:)?(\d+\.\d+\.\d+\.\d+)$/.exec(s);
+  if (v4) return v4[1];
+  if (!s.includes(':')) return s;
+  const [head, tail] = s.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
 /** Обмеження частоти: не більше max заявок за windowMs з однієї IP і maxTotal від усіх разом. */
 export function rateLimiter({ max = 5, windowMs = 10 * 60_000, maxTotal = 60, totalWindowMs = 60 * 60_000, now = () => Date.now() } = {}) {
   const hits = new Map();
   let total = [];
-  return function allow(ip) {
+  return function allow(addr) {
+    const ip = clientKey(addr);
     const t = now();
     total = total.filter((x) => t - x < totalWindowMs);
     const mine = (hits.get(ip) || []).filter((x) => t - x < windowMs);

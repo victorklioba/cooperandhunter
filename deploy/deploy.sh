@@ -66,7 +66,8 @@ main() {
   install_mailer "$src" "$app_dir"
   install_admin "$src" "$app_dir"
 
-  npm ci --no-audit --no-fund --loglevel=error
+  # --ignore-scripts: пакети не запускають свій код під час встановлення (на сервері є секрети адмінки й пошти)
+  npm ci --ignore-scripts --no-audit --no-fund --loglevel=error
   npm run build
 
   local release
@@ -100,7 +101,7 @@ install_mailer() {
   echo "Оновлюю поштовий сервіс (${version:0:7})"
   rm -rf "$tmp"
   cp -a "$src/mailer" "$tmp"
-  if ! (cd "$tmp" && npm ci --omit=dev --no-audit --no-fund --loglevel=error); then
+  if ! (cd "$tmp" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error); then
     echo "Увага: не вдалося встановити залежності пошти, лишаю попередню версію." >&2
     rm -rf "$tmp"
     return 0
@@ -129,7 +130,7 @@ install_admin() {
   mkdir -p "$tmp/src/data"
   cp -a "$src/admin" "$tmp/admin"
   cp -a "$src/src/data/categories.mjs" "$src/src/data/items.mjs" "$tmp/src/data/"
-  if ! (cd "$tmp/admin" && npm ci --omit=dev --no-audit --no-fund --loglevel=error); then
+  if ! (cd "$tmp/admin" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error); then
     echo "Увага: не вдалося встановити залежності адмінки, лишаю попередню версію." >&2
     rm -rf "$tmp"
     return 0

@@ -2,6 +2,7 @@
 // src/data/heat-pumps.json (теплові насоси, ціна в грн) і src/data/settings.json (курс, монтаж).
 // Чисті функції без мережі й диска: їх перевіряють тести і викликає store.mjs.
 import { isVisible, uahOf } from '../../src/data/items.mjs';
+import { slugify } from '../../src/data/categories.mjs';
 
 export const FILES = {
   catalog: 'src/data/catalog.json',
@@ -13,6 +14,8 @@ const MAX_PRICE = 10_000_000;
 const MAX_STOCK = 1_000_000;
 const MAX_TEXT = 20_000;
 const MAX_NAME = 200;
+const MAX_SLUG = 200;
+const MAX_NAME_BYTES = 240;
 
 export class ValidationError extends Error {
   constructor(message) { super(message); this.name = 'ValidationError'; }
@@ -117,6 +120,10 @@ const text = (v, label, max = MAX_TEXT) => {
 const name = (v) => {
   const s = text(v, 'Назва', MAX_NAME).replace(/\s+/g, ' ').trim();
   if (!s) fail('Назва не може бути порожньою');
+  // Назва стає адресою сторінки і назвою папки при збірці (до 255 байт)
+  const slug = slugify(s);
+  if (!slug) fail('У назві мають бути літери або цифри');
+  if (slug.length > MAX_SLUG || Buffer.byteLength(s) > MAX_NAME_BYTES) fail('Назва задовга: скороти її');
   return s;
 };
 const imagePath = (v) => {

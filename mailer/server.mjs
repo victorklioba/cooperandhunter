@@ -94,7 +94,7 @@ export function createServer(c = loadConfig(), transport = isConfigured(c) ? nod
   const allow = rateLimiter(c.rate);
   const prices = pricesLoader(c.pricesFile);
 
-  return http.createServer(async (req, res) => {
+  async function handle(req, res) {
     const origin = req.headers.origin;
     const send = (status, body) => {
       const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin' };
@@ -129,18 +129,19 @@ export function createServer(c = loadConfig(), transport = isConfigured(c) ? nod
     if (!String(req.headers['content-type'] || '').startsWith('application/json')) return send(415, { success: false, error: 'content_type' });
     if (!transport) return send(503, { success: false, error: 'not_configured' });
 
-    let raw = '';
+    // Збираємо байти, а не рядки: кирилична літера може прийти розрізаною між частинами запиту
+    const chunks = [];
     let size = 0;
     try {
       for await (const chunk of req) {
         size += chunk.length;
         if (size > MAX_BODY) return send(413, { success: false, error: 'too_large' });
-        raw += chunk;
+        chunks.push(chunk);
       }
     } catch { return send(400, { success: false, error: 'bad_body' }); }
 
     let body;
-    try { body = JSON.parse(raw); } catch { return send(400, { success: false, error: 'bad_json' }); }
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return send(400, { success: false, error: 'bad_json' }); }
 
     const kind = m[1];
     const v = validate(kind, body);
@@ -167,6 +168,16 @@ export function createServer(c = loadConfig(), transport = isConfigured(c) ? nod
       await logOrder(c.ordersFile, kind, v.data, { label: labelOf(c.label, v.data), subject, mail: 'error' });
       return send(502, { success: false, error: 'smtp' });
     }
+  }
+
+  return http.createServer((req, res) => {
+    // Помилка в одному запиті не має зупиняти сервіс: відповідаємо 400 і працюємо далі
+    handle(req, res).catch((e) => {
+      console.error(`request error: ${e?.message || e}`);
+      if (res.headersSent) return res.end();
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ success: false, error: 'bad_request' }));
+    });
   });
 }
 

@@ -31,6 +31,22 @@ export function parseUsers(s) {
 // Хеш для порівняння, коли користувача немає: час відповіді однаковий, логіни не вгадати
 const DUMMY = hashPassword('dummy-password-for-timing');
 
+/**
+ * Ключ відвідувача для лімітів. IPv6 рахуємо за мережею /64: її цілком отримує один абонент,
+ * інакше ліміт обходився б зміною адреси в межах своєї мережі.
+ */
+export function clientKey(ip) {
+  const s = String(ip || '').toLowerCase().split('%')[0];
+  const v4 = /^(?:::ffff:)?(\d+\.\d+\.\d+\.\d+)$/.exec(s);
+  if (v4) return v4[1];
+  if (!s.includes(':')) return s;
+  const [head, tail] = s.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
 export function createAuth({ users, ttlMs = 12 * 3600_000, now = () => Date.now() }) {
   const sessions = new Map();
   const attempts = new Map(); // ip -> [часи невдалих спроб]
@@ -49,7 +65,8 @@ export function createAuth({ users, ttlMs = 12 * 3600_000, now = () => Date.now(
      * Загальний ліміт не діє на IP, з якої за останні 30 днів уже входили: перебір паролів
      * з багатьох адрес не закриє адмінку для своїх.
      */
-    allowed(ip) {
+    allowed(addr) {
+      const ip = clientKey(addr);
       total = prune(total);
       const list = prune(attempts.get(ip) || []);
       if (list.length) attempts.set(ip, list);
@@ -59,7 +76,8 @@ export function createAuth({ users, ttlMs = 12 * 3600_000, now = () => Date.now(
       if (t !== undefined && now() - t < TRUST_MS) return true;
       return total.length < MAX_TOTAL;
     },
-    login(login, password, ip) {
+    login(login, password, addr) {
+      const ip = clientKey(addr);
       const key = String(login || '').trim().toLowerCase();
       const stored = users.get(key);
       const ok = verifyPassword(password, stored ?? DUMMY) && stored !== undefined;
