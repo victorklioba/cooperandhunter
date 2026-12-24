@@ -103,7 +103,12 @@ import { url } from '../lib/site';
     if (getCompare().length) {
       fetch(`${base}/compare-data.json`, { signal: AbortSignal.timeout(15000) })
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-        .then((j) => { all = j; render(); })
+        .then((j) => {
+          all = j;
+          // Моделі, яких уже немає в каталозі, прибираємо зі списку, щоб лічильник не показував зайвого
+          const known = getCompare().filter((c) => j[String(c)]);
+          if (known.length !== getCompare().length) saveCompare(known); else render();
+        })
         .catch(() => $('[data-error]').classList.remove('hidden'));
     }
   </script>
