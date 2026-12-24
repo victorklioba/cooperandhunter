@@ -1,9 +1,8 @@
 // Пошук по каталогу без сервера: індекс /search-index.json генерується під час збірки.
 import { fmt } from './cart';
+import { search, type Item } from './search-query';
 
-interface Item { n: string; s: string; c: number; p: number; i: string; t: string; k: number }
 let index: Item[] | null = null;
-const norm = (s: string) => s.toLowerCase().replace(/[сС]/g, 'c').replace(/[нН]/g, 'h').replace(/[іІ]/g, 'i').replace(/[\s\-_/()|.]+/g, '');
 
 async function load(): Promise<Item[]> {
   if (index) return index;
@@ -21,23 +20,22 @@ export function initSearch() {
     const render = async () => {
       const q = input.value.trim();
       if (q.length < 2) { box.hidden = true; return; }
-      const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-      const nq = norm(q);
-      const items = (await load()).filter((it) => {
-        const hay = `${it.n} ${it.t}`.toLowerCase();
-        return norm(it.n).includes(nq) || words.every((w) => hay.includes(w));
-      }).slice(0, 8);
-      box.innerHTML = items.length
-        ? items.map((it) => `<a href="${window.CH.base}/product/${it.s}/" class="flex items-center gap-3 px-3 py-2.5 hover:bg-paper-2">
+      const { items, pages, exact } = search(q, await load());
+      // Поки вантажився індекс, запит міг змінитися
+      if (q !== input.value.trim()) return;
+      const mark = exact ? ' data-exact' : '';
+      box.innerHTML = (exact ? '' : `<p class="px-4 pt-3 pb-2 text-sm text-mute">Точного збігу немає. Можливо, підійде щось із цього, або зателефонуйте: <a href="tel:${window.CH.phone.tel}" class="font-semibold whitespace-nowrap text-cold">${esc(window.CH.phone.label)}</a></p>`)
+        + pages.map((p) => `<a href="${window.CH.base}${p.href}"${mark} class="block px-4 py-3 text-[14px] font-semibold text-cold hover:bg-paper-2">${esc(p.title)}</a>`).join('')
+        + items.slice(0, exact ? 8 : 4).map((it) => `<a href="${window.CH.base}/product/${it.s}/"${mark} class="flex items-center gap-3 px-3 py-2.5 hover:bg-paper-2">
             <img src="${window.CH.base}${it.i}" alt="" class="h-12 w-12 shrink-0 rounded-md bg-white object-contain" loading="lazy" />
-            <span class="min-w-0 flex-1"><span class="block truncate text-[14px] font-medium text-ink">${esc(it.n)}</span><span class="block text-[12px] text-mute">${esc(it.t)}</span></span>
-            <span class="text-[14px] font-semibold whitespace-nowrap">${it.p > 0 ? fmt(it.p) : 'Ціну уточнюйте'}</span></a>`).join('')
-        : `<p class="px-4 py-4 text-sm text-mute">Нічого не знайдено. Спробуйте код моделі, наприклад «S09» або «Arctic».</p>`;
+            <span class="min-w-0 flex-1"><span class="block truncate text-[14px] font-medium text-ink">${esc(it.n)}</span><span class="block text-[12px] text-mute">${esc(it.t)}${it.a ? ` · до ${it.a} м²` : ''}</span></span>
+            <span class="text-[14px] font-semibold whitespace-nowrap">${it.p > 0 ? fmt(it.p) : 'Ціну уточнюйте'}</span></a>`).join('');
       box.hidden = false;
     };
     input.addEventListener('input', render);
     input.addEventListener('focus', () => { load(); if (input.value.trim().length >= 2) render(); });
-    form.addEventListener('submit', (e) => { e.preventDefault(); box.querySelector<HTMLAnchorElement>('a')?.click(); });
+    // Enter відкриває перший результат лише за точного збігу, а не підказку «можливо, підійде»
+    form.addEventListener('submit', (e) => { e.preventDefault(); box.querySelector<HTMLAnchorElement>('a[data-exact]')?.click(); });
     document.addEventListener('click', (e) => { if (!form.contains(e.target as Node)) box.hidden = true; });
   });
 }

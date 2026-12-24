@@ -1,9 +1,10 @@
-import { toast } from './menu';
+import { showCartDialog } from './cart-dialog';
+import { track, itemsParams } from './analytics';
 
 export interface CartItem { code: number; name: string; priceUsd: number; image: string; url: string; qty: number; uah?: number; parent?: number }
 const KEY = 'ch-cart-v2';
 
-declare global { interface Window { CH: { base: string; mail: string; rate: number } } }
+declare global { interface Window { CH: { base: string; mail: string; rate: number; phone: { label: string; tel: string } } } }
 
 export const priceUah = (usd: number) => Math.round(usd * window.CH.rate);
 /** Ціна позиції в грн: фіксована (послуги) або з USD за курсом. */
@@ -48,7 +49,9 @@ export function initCart() {
     e.preventDefault();
     const d = btn.dataset;
     const items = getCart();
+    const added: CartItem[] = [];
     const add = (item: Omit<CartItem, 'qty'>) => {
+      added.push({ ...item, qty: 1 });
       const found = items.find((i) => i.code === item.code && i.parent === item.parent);
       if (found) { found.qty += 1; Object.assign(found, item); } else items.push({ ...item, qty: 1 });
     };
@@ -58,12 +61,7 @@ export function initCart() {
       add({ code: 0, parent: Number(d.code), name: `Стандартний монтаж: ${d.name}`, priceUsd: 0, uah: Number(d.withInstall), image: '/img/site/install.webp', url: '/installation/' });
     }
     saveCart(items);
-    toast(d.withInstall ? `Додано в кошик разом з монтажем: ${d.name}` : `Додано в кошик: ${d.name}`);
-    const label = btn.querySelector('[data-label]');
-    if (label) {
-      const prev = label.textContent;
-      label.textContent = 'У кошику';
-      setTimeout(() => (label.textContent = prev), 1600);
-    }
+    track('add_to_cart', itemsParams(added));
+    showCartDialog(Number(d.code));
   });
 }

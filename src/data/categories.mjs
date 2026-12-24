@@ -28,7 +28,7 @@ export const categories = [
     short: 'Настінні',
     legacy: 'Wall_Conditioners',
     image: 'wall-conditioners',
-    description: 'Інверторні настінні спліт-системи Cooper&Hunter для квартири, будинку та офісу. Обігрів до -30 °C, Wi-Fi, клас A++ і вище.',
+    description: 'Інверторні настінні спліт-системи Cooper&Hunter для квартири, будинку та офісу. Є моделі з обігрівом до -30 °C, Wi-Fi та класом до A+++.',
     series: [
       { api: 'Vital', slug: 'vital', title: 'Vital Inverter NG', pdf: 'Vital' },
       { api: 'Veritas', slug: 'veritas', title: 'Veritas NG', pdf: 'Veritas' },
