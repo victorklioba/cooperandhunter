@@ -3,24 +3,21 @@ import Page from '../layouts/Page.astro';
 import Icon from '../components/Icon.astro';
 import { SITE } from '../lib/site';
 ---
-<Page title="Зворотний зв'язок: Cooper&Hunter Львів" h1="Зв'язатися з нами" crumb="Зворотний зв'язок" description="Залиште питання щодо кондиціонерів, монтажу чи сервісу Cooper&Hunter у Львові, і ми передзвонимо." lead="Залиште повідомлення, і менеджер зв'яжеться з вами найближчим часом." cta={false}>
+<Page title="Зворотний зв'язок: Cooper&Hunter Львів" h1="Замовити дзвінок" crumb="Замовити дзвінок" description="Залиште питання щодо кондиціонерів, монтажу чи сервісу Cooper&Hunter у Львові, і ми передзвонимо." lead={`Залиште номер, і ми передзвонимо в робочий час: ${SITE.hours}.`} cta={false}>
   <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
     <form class="card space-y-4 p-5 sm:p-8" data-backcall novalidate>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <div><label class="label" for="bc-name">Ваше ім'я *</label><input class="input" id="bc-name" name="username" autocomplete="name" required maxlength="80" /></div>
-        <div><label class="label" for="bc-phone">Телефон *</label><input class="input" id="bc-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+380" required /></div>
-      </div>
-      <div><label class="label" for="bc-email">Електронна адреса</label><input class="input" id="bc-email" name="email" type="email" inputmode="email" autocomplete="email" /></div>
-      <div><label class="label" for="bc-msg">Повідомлення *</label><textarea class="input min-h-32" id="bc-msg" name="message" required maxlength="2000" placeholder="Наприклад: потрібен кондиціонер у кімнату 20 м², сонячна сторона"></textarea></div>
+      <div><label class="label" for="bc-phone">Телефон *</label><input class="input" id="bc-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+380" required /></div>
+      <div><label class="label" for="bc-name">Ім'я (за бажанням)</label><input class="input" id="bc-name" name="username" autocomplete="name" maxlength="80" /></div>
+      <div><label class="label" for="bc-msg">Що підказати? (за бажанням)</label><textarea class="input min-h-24" id="bc-msg" name="message" maxlength="1900" placeholder="Наприклад: потрібен кондиціонер у кімнату 20 м², сонячна сторона"></textarea></div>
       <div class="hidden" aria-hidden="true"><label>Не заповнюйте <input name="website" tabindex="-1" autocomplete="off" /></label></div>
       <p class="hidden rounded-[4px] bg-heat/10 px-4 py-3 text-sm text-heat" data-error role="alert"></p>
-      <button type="submit" class="btn-primary w-full text-base sm:w-auto">Надіслати</button>
+      <button type="submit" class="btn-primary w-full text-base sm:w-auto">Передзвоніть мені</button>
       <p class="text-xs text-mute">Надсилаючи форму, ви погоджуєтесь на обробку контактних даних для відповіді на звернення.</p>
     </form>
     <div class="hidden card p-8 text-center" data-success>
       <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-paper-2 text-ok"><Icon name="check" class="h-7 w-7" /></span>
-      <h2 class="mt-4 text-xl font-bold">Дякуємо! Повідомлення надіслано</h2>
-      <p class="mt-2 text-ink-2">Ми зв'яжемося з вами найближчим часом.</p>
+      <h2 class="mt-4 text-xl font-bold">Дякуємо! Номер отримали</h2>
+      <p class="mt-2 text-ink-2">Передзвонимо в робочий час: {SITE.hours}.</p>
     </div>
     <aside class="space-y-3">
       <div class="card p-5">
@@ -31,7 +28,8 @@ import { SITE } from '../lib/site';
     </aside>
   </div>
   <script>
-    import { isBot, normalizePhone, isEmail, send, setBusy } from '../scripts/forms';
+    import { isBot, normalizePhone, send, setBusy } from '../scripts/forms';
+    import { track } from '../scripts/analytics';
     const form = document.querySelector<HTMLFormElement>('[data-backcall]')!;
     const err = form.querySelector<HTMLElement>('[data-error]')!;
     const showErr = (m: string) => { err.textContent = m; err.classList.remove('hidden'); };
@@ -39,22 +37,21 @@ import { SITE } from '../lib/site';
       e.preventDefault();
       err.classList.add('hidden');
       const f = new FormData(form);
-      const name = String(f.get('username') || '').trim();
+      // Поштовий сервіс вимагає ім'я і текст: якщо їх не вказали, менеджер бачить це в листі
+      const name = String(f.get('username') || '').trim() || 'Не вказано';
       const phone = normalizePhone(String(f.get('phone') || ''));
-      const message = String(f.get('message') || '').trim();
-      const email = String(f.get('email') || '').trim();
-      if (!name || !message) return showErr("Заповніть ім'я та повідомлення.");
+      const message = String(f.get('message') || '').trim() || 'Прошу передзвонити';
       if (!phone) return showErr('Вкажіть коректний номер телефону, наприклад 067 123 45 67.');
-      if (email && !isEmail(email)) return showErr('Перевірте email або залиште поле порожнім.');
-      if (isBot(form)) return showErr('Спробуйте ще раз за кілька секунд.');
+      if (isBot(form)) return showErr('Не вдалося надіслати. Зателефонуйте нам, будь ласка.');
       const btn = form.querySelector<HTMLButtonElement>('button[type=submit]');
       setBusy(btn, true);
       try {
-        await send(form, 'backcall', { name, phone, email, message });
+        await send(form, 'backcall', { name, phone, message });
+        track('generate_lead', { form: 'backcall' });
         form.classList.add('hidden');
         document.querySelector('[data-success]')?.classList.remove('hidden');
       } catch {
-        showErr('Не вдалося надіслати. Зателефонуйте нам, будь ласка: +38 (068) 310-15-65.');
+        showErr(`Не вдалося надіслати. Зателефонуйте нам, будь ласка: ${window.CH.phone.label}.`);
       } finally { setBusy(btn, false); }
     });
   </script>

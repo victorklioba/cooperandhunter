@@ -30,7 +30,7 @@ import { SITE, url } from '../lib/site';
           <div class="flex items-center justify-between text-ink-2"><span>Товарів</span><span data-count></span></div>
           <div class="mt-2 flex items-center justify-between text-xl font-bold text-ink"><span>Разом</span><span data-total></span></div>
           <p class="mt-2 hidden rounded-[4px] bg-cold-50 px-3 py-2 text-xs text-cold" data-price-note role="status">Ціни в кошику оновлено до актуальних.</p>
-          <p class="mt-2 text-xs text-mute">Монтаж і доставка розраховуються окремо. Онлайн-оплати немає: менеджер підтвердить замовлення телефоном.</p>
+          <p class="mt-2 text-xs text-mute"><span data-install-note></span> Доставка розраховується окремо. Онлайн-оплати немає: менеджер підтвердить замовлення телефоном.</p>
         </div>
         <form class="card space-y-4 p-5" data-order novalidate>
           <h2 class="text-lg font-bold">Оформлення замовлення</h2>
@@ -48,8 +48,9 @@ import { SITE, url } from '../lib/site';
   </div>
 
   <script>
-    import { getCart, saveCart, fmt, itemPrice, type CartItem } from '../scripts/cart';
-    import { isBot, normalizePhone, isEmail, send, setBusy } from '../scripts/forms';
+    import { getCart, saveCart, fmt, itemPrice } from '../scripts/cart';
+    import { isBot, normalizePhone, isEmail, setBusy } from '../scripts/forms';
+    import { placeOrder, trackCheckout } from '../scripts/order';
 
     const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
     const base = window.CH.base;
@@ -80,7 +81,12 @@ import { SITE, url } from '../lib/site';
         </li>`).join('');
       const count = items.reduce((s, i) => s + i.qty, 0);
       const total = items.reduce((s, i) => s + itemPrice(i) * i.qty, 0);
-      $('[data-count]').textContent = String(count);
+      const units = items.filter((i) => i.parent == null).reduce((s, i) => s + i.qty, 0);
+      const installs = count - units;
+      $('[data-install-note]').textContent = installs === 0
+        ? 'Монтаж у суму не входить.'
+        : `${installs === units ? 'Стандартний монтаж уже в сумі' : `Стандартний монтаж у сумі для ${installs} з ${units} товарів`}, додаткові роботи узгоджуємо окремо.`;
+      $('[data-count]').textContent = String(units);
       $('[data-total]').textContent = fmt(total);
     }
 
@@ -118,13 +124,13 @@ import { SITE, url } from '../lib/site';
     const form = $<HTMLFormElement>('[data-order]');
     const err = $('[data-error]');
     const showErr = (m: string) => { err.textContent = m; err.classList.remove('hidden'); };
+    form.addEventListener('focusin', trackCheckout);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       err.classList.add('hidden');
       // Звірка цін не повинна затримувати замовлення, якщо мережа повільна
       await Promise.race([fresh, new Promise((r) => setTimeout(r, 3000))]);
-      const items: CartItem[] = getCart();
-      if (!items.length) return;
+      if (!getCart().length) return;
       const f = new FormData(form);
       const name = String(f.get('Name') || '').trim();
       const phone = normalizePhone(String(f.get('Phone') || ''));
@@ -132,23 +138,18 @@ import { SITE, url } from '../lib/site';
       if (!phone) return showErr('Вкажіть коректний номер телефону, наприклад 067 123 45 67.');
       const email = String(f.get('Email') || '').trim();
       if (email && !isEmail(email)) return showErr('Перевірте email або залиште поле порожнім.');
-      if (isBot(form)) return showErr('Спробуйте ще раз за кілька секунд.');
-      const orderId = crypto.randomUUID().split('-')[0];
+      if (isBot(form)) return showErr('Не вдалося надіслати. Зателефонуйте нам, будь ласка.');
       const notes = String(f.get('notes') || '').trim();
       const btn = form.querySelector<HTMLButtonElement>('button[type=submit]');
       setBusy(btn, true);
       try {
-        await send(form, 'order', {
-          orderId, name, phone, email, message: notes,
-          items: items.map((i) => ({ name: i.name, code: i.code > 0 ? String(i.code) : '', qty: i.qty, price: itemPrice(i) })),
-        });
-        saveCart([]);
+        const orderId = await placeOrder(form, { name, phone, email, message: notes });
         $('[data-order-id]').textContent = `№${orderId}`;
         $('[data-done]').classList.remove('hidden');
         render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } catch {
-        showErr('Не вдалося надіслати замовлення. Зателефонуйте нам, будь ласка: +38 (068) 310-15-65.');
+        showErr(`Не вдалося надіслати замовлення. Зателефонуйте нам, будь ласка: ${window.CH.phone.label}.`);
       } finally { setBusy(btn, false); }
     });
   </script>

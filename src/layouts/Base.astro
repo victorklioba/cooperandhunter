@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import CartDialog from '../components/CartDialog.astro';
 import Icon from '../components/Icon.astro';
 import { SITE, url, jsonLdSafe } from '../lib/site';
 import { shownCategories as categories } from '../lib/catalog';
@@ -82,12 +83,12 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${SITE.gaId}`}></script>
     <script is:inline define:vars={{ gaId: SITE.gaId }}>
       window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', gaId);
+      window.gtag = function(){dataLayer.push(arguments);};
+      window.gtag('js', new Date());
+      window.gtag('config', gaId);
     </script>
-    <script is:inline define:vars={{ base: import.meta.env.BASE_URL, mail: SITE.mail, rate: SITE.rate }}>
-      window.CH = { base: base.replace(/\/$/, ''), mail, rate };
+    <script is:inline define:vars={{ base: import.meta.env.BASE_URL, mail: SITE.mail, rate: SITE.rate, phone: { label: SITE.phones[0].label, tel: SITE.phones[0].tel } }}>
+      window.CH = { base: base.replace(/\/$/, ''), mail, rate, phone };
     </script>
   </head>
   <body class="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
@@ -119,7 +120,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
         <a href={url('/catalog/')} class="btn-primary hidden !min-h-11 lg:inline-flex"><Icon name="grid" class="h-5 w-5" />Каталог</a>
         <form data-search role="search" class="relative hidden flex-1 lg:block">
             <label class="sr-only" for="q-d">Пошук</label>
-            <input id="q-d" type="search" autocomplete="off" placeholder="Пошук: модель, серія, наприклад Arctic 12" class="h-11 w-full rounded-[10px] border border-line bg-paper-2 pr-4 pl-10 text-[15px] placeholder:text-mute focus:border-cold focus:bg-white focus:outline-none" />
+            <input id="q-d" type="search" autocomplete="off" placeholder="Пошук: серія, площа, «тихий»" class="h-11 w-full rounded-[10px] border border-line bg-paper-2 pr-4 pl-10 text-[15px] placeholder:text-mute focus:border-cold focus:bg-white focus:outline-none" />
             <svg class="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <div data-search-results hidden class="absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-[12px] border border-line bg-white py-1 shadow-xl"></div>
           </form>
@@ -137,7 +138,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
       <div class="container-x pb-3 lg:hidden">
         <form data-search role="search" class="relative block">
             <label class="sr-only" for="q-m">Пошук</label>
-            <input id="q-m" type="search" autocomplete="off" placeholder="Пошук: модель, серія, наприклад Arctic 12" class="h-11 w-full rounded-[10px] border border-line bg-paper-2 pr-4 pl-10 text-[15px] placeholder:text-mute focus:border-cold focus:bg-white focus:outline-none" />
+            <input id="q-m" type="search" autocomplete="off" placeholder="Пошук: серія, площа, «тихий»" class="h-11 w-full rounded-[10px] border border-line bg-paper-2 pr-4 pl-10 text-[15px] placeholder:text-mute focus:border-cold focus:bg-white focus:outline-none" />
             <svg class="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <div data-search-results hidden class="absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-[12px] border border-line bg-white py-1 shadow-xl"></div>
           </form>
@@ -206,7 +207,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
           <p class="mb-3 font-semibold text-white">Покупцям</p>
           <ul class="space-y-2 text-[14px]">
             {nav.slice(1).map((n) => <li><a href={url(n.href)} class="hover:text-white">{n.label}</a></li>)}
-            <li><a href={url('/backcall/')} class="hover:text-white">Зворотний зв'язок</a></li>
+            <li><a href={url('/backcall/')} class="hover:text-white">Замовити дзвінок</a></li>
             <li><a href={url(CATALOG_PDF.href)} class="hover:text-white" target="_blank" rel="noopener">Каталог {CATALOG_PDF.year} (PDF)</a></li>
           </ul>
         </div>
@@ -232,15 +233,19 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
       <a href={url('/cart/')} class="relative flex h-12 items-center justify-center gap-1.5 rounded-[10px] bg-paper-2 text-[13px] font-semibold text-ink"><Icon name="cart" class="h-5 w-5" />Кошик<span data-cart-count class="hidden min-w-[18px] rounded-full bg-heat px-1 text-center text-[11px] leading-[18px] text-white">0</span></a>
     </nav>
 
-    <div id="toast" class="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:bottom-8" aria-live="polite"></div>
+    <CartDialog />
 
     <script>
       import { initCart } from '../scripts/cart';
+      import { initCartDialog } from '../scripts/cart-dialog';
+      import { initAnalytics } from '../scripts/analytics';
       import { initMenu } from '../scripts/menu';
       import { initSearch } from '../scripts/search';
       initMenu();
       initSearch();
       initCart();
+      initCartDialog();
+      initAnalytics();
     </script>
   </body>
 </html>

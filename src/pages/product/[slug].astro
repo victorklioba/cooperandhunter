@@ -57,9 +57,15 @@ const ld = {
     <h1 class="text-[1.45rem] leading-snug font-bold [overflow-wrap:anywhere] sm:text-[2rem]">{p.displayName}</h1>
     <p class="mt-1.5 text-[13px] text-mute">{p.local ? `Модель: ${p.model}` : `Код товару: ${p.code}`}{p.seriesTitle && <> · Серія <a href={url(`/catalog/${cat.slug}/${p.seriesSlug}/`)} class="text-cold hover:underline">{p.seriesTitle}</a></>}</p>
 
-    <div class="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-10" data-live-code={p.code} data-live-series={p.seriesApi ?? undefined} data-live-category={p.seriesApi || p.local ? undefined : p.apiCategory}>
+    {/* На телефоні ціна і наявність одразу під назвою, на широкому екрані вони в блоці з кнопками */}
+    <div class="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 lg:hidden">
+      <p class="text-[1.7rem] leading-none font-bold" data-live-price>{priceLabel(p.price)}</p>
+      <p class:list={['text-[13px] font-semibold', p.inStock ? 'text-ok' : 'text-warn']}>{p.inStock ? (p.local ? '✓ В наявності' : '✓ В наявності на складі у Львові') : 'Під замовлення'}</p>
+    </div>
+
+    <div class="mt-4 grid grid-cols-1 gap-4 lg:mt-5 lg:gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-10" data-live-code={p.code} data-live-series={p.seriesApi ?? undefined} data-live-category={p.seriesApi || p.local ? undefined : p.apiCategory}>
       <div class="min-w-0">
-        <div class="relative flex aspect-square items-center justify-center rounded-[20px] border border-line bg-white p-6 sm:p-10 lg:sticky lg:top-28">
+        <div class="relative flex aspect-[4/3] items-center justify-center rounded-[20px] border border-line bg-white p-4 sm:p-10 lg:aspect-square lg:sticky lg:top-28">
           <img src={url(p.image)} alt={p.displayName} width="640" height="640" class="h-full w-full object-contain" fetchpriority="high" />
           <div class="absolute top-4 left-4 flex flex-col items-start gap-1.5">
             {p.heatMin != null && p.heatMin <= -25 && <span class="rounded-md bg-cold px-2 py-1 text-[12px] font-semibold text-white">Обігрів до {p.heatMin} °C</span>}
@@ -69,9 +75,9 @@ const ld = {
       </div>
       <div class="min-w-0 space-y-5">
         <div class="rounded-[20px] border border-line p-5 sm:p-6">
-          <p class="text-[14px]"><span data-live-stock data-state={p.inStock ? 'in' : 'out'} class="font-semibold data-[state=in]:text-ok data-[state=out]:text-warn">{p.inStock ? (p.local ? '✓ В наявності' : '✓ В наявності на складі у Львові') : 'Під замовлення'}</span></p>
-          <p class="mt-2 text-[2.2rem] leading-none font-bold" data-live-price>{priceLabel(p.price)}</p>
-          <div class="mt-5 grid grid-cols-1 gap-2.5">
+          <p class="hidden text-[14px] lg:block"><span data-live-stock data-state={p.inStock ? 'in' : 'out'} class="font-semibold data-[state=in]:text-ok data-[state=out]:text-warn">{p.inStock ? (p.local ? '✓ В наявності' : '✓ В наявності на складі у Львові') : 'Під замовлення'}</span></p>
+          <p class="mt-2 hidden text-[2.2rem] leading-none font-bold lg:block" data-live-price>{priceLabel(p.price)}</p>
+          <div class="grid grid-cols-1 gap-2.5 lg:mt-5">
             {hasPrice && <button type="button" class="btn-accent w-full !min-h-13 text-base" data-add-to-cart data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-uah={p.price} data-image={p.image} data-url={`/product/${p.slug}/`}><Icon name="cart" class="h-5 w-5" /><span data-label>Купити</span></button>}
             {canInstall && <button type="button" class="btn-primary w-full" data-add-to-cart data-with-install={INSTALL_PRICE} data-code={p.code} data-name={p.name} data-price={p.priceUsd} data-uah={p.price} data-image={p.image} data-url={`/product/${p.slug}/`}><Icon name="wrench" class="h-5 w-5" /><span data-label>Купити з монтажем</span><span class="font-normal opacity-80">+{formatUah(INSTALL_PRICE)}</span></button>}
             <a href={`tel:${SITE.phones[0].tel}`} class="btn-ghost w-full"><Icon name="phone" class="h-5 w-5" /><span class="hidden sm:inline">Консультація:</span> <span class="mono whitespace-nowrap">{SITE.phones[0].label}</span></a>
@@ -159,6 +165,8 @@ const ld = {
   <script>
     const bar = document.querySelector<HTMLElement>('[data-sticky-buy]');
     const main = document.querySelector('main .btn-accent[data-add-to-cart]');
-    if (bar && main) new IntersectionObserver(([e]) => { bar.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(main);
+    if (bar && main) new IntersectionObserver(([e]) => { bar.hidden = e.isIntersecting; },
+      // Кнопка під нижнім меню не вважається видимою
+      { rootMargin: '0px 0px -72px 0px', threshold: 1 }).observe(main);
   </script>
 </Base>

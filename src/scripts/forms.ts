@@ -3,10 +3,12 @@
 // Захист від спаму: приховане поле-пастка і мінімальний час заповнення (сервіс перевіряє їх ще раз).
 
 const started = Date.now();
+/** Трохи більше за мінімальний час у mailer/lib.mjs (2500 мс). */
+const MIN_FILL_MS = 2700;
 
 export function isBot(form: HTMLFormElement): boolean {
   const trap = form.querySelector<HTMLInputElement>('input[name="website"]');
-  return Boolean(trap?.value) || Date.now() - started < 2500;
+  return Boolean(trap?.value);
 }
 
 export function normalizePhone(v: string): string | null {
@@ -25,6 +27,9 @@ export interface MailData { [k: string]: unknown }
 /** kind: 'order' (кошик) або 'backcall' (зворотний дзвінок). */
 export async function send(form: HTMLFormElement, kind: 'order' | 'backcall', data: MailData): Promise<void> {
   const trap = form.querySelector<HTMLInputElement>('input[name="website"]')?.value || '';
+  // Коротку форму з автозаповненням надсилають швидше, ніж дозволяє сервіс: чекаємо, а не показуємо помилку
+  const wait = MIN_FILL_MS - (Date.now() - started);
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   const res = await fetch(`${window.CH.mail}/${kind}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
