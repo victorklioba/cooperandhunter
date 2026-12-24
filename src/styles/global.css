@@ -82,3 +82,10 @@
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 .img-multiply { mix-blend-mode: multiply; }
+
+/* Сторінка товару на телефоні: місце під плашку «Купити», щоб вона не закривала кінець сторінки */
+@media (max-width: 1023.98px) {
+  body:has([data-sticky-buy]) { padding-bottom: calc(8.25rem + env(safe-area-inset-bottom)); }
+  /* Запит про cookies стає над плашкою «Купити», а не поверх неї */
+  body:has([data-sticky-buy]:not([hidden])) [data-consent] { bottom: calc(9rem + env(safe-area-inset-bottom)); }
+}

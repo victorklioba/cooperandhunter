@@ -13,7 +13,7 @@ export function GET({ site }: APIContext) {
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
 <channel>
 <title>${esc(SITE.name)}</title>
-<link>${abs('/')}</link>
+<link>${esc(abs('/'))}</link>
 <description>${esc(SITE.tagline)}</description>
 ${items.map((p) => {
     const facts = [
@@ -27,8 +27,8 @@ ${items.map((p) => {
 <g:id>${p.code}</g:id>
 <g:title>${esc(p.displayName.slice(0, 150))}</g:title>
 <g:description>${esc(description)}</g:description>
-<g:link>${abs(`/product/${p.slug}/`)}</g:link>
-<g:image_link>${abs(p.image)}</g:image_link>
+<g:link>${esc(abs(`/product/${p.slug}/`))}</g:link>
+<g:image_link>${esc(abs(p.image))}</g:image_link>
 <g:availability>${p.inStock ? 'in_stock' : 'out_of_stock'}</g:availability>
 <g:price>${p.price}.00 UAH</g:price>
 <g:brand>Cooper&amp;Hunter</g:brand>
