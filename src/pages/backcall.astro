@@ -11,13 +11,14 @@ import { SITE } from '../lib/site';
       <div><label class="label" for="bc-msg">Що підказати? (за бажанням)</label><textarea class="input min-h-24" id="bc-msg" name="message" maxlength="1900" placeholder="Наприклад: потрібен кондиціонер у кімнату 20 м², сонячна сторона"></textarea></div>
       <div class="hidden" aria-hidden="true"><label>Не заповнюйте <input name="website" tabindex="-1" autocomplete="off" /></label></div>
       <p class="hidden rounded-[4px] bg-heat/10 px-4 py-3 text-sm text-heat" data-error role="alert"></p>
+      <p class="hidden rounded-[10px] bg-cold-50 px-4 py-3 text-sm text-cold" data-hours-closed>Зараз неробочий час. Залиште номер, і ми передзвонимо в найближчий робочий день після 9:00.</p>
       <button type="submit" class="btn-primary w-full text-base sm:w-auto">Передзвоніть мені</button>
       <p class="text-xs text-mute">Надсилаючи форму, ви погоджуєтесь на обробку контактних даних для відповіді на звернення.</p>
     </form>
     <div class="hidden card p-8 text-center" data-success>
       <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-paper-2 text-ok"><Icon name="check" class="h-7 w-7" /></span>
       <h2 class="mt-4 text-xl font-bold">Дякуємо! Номер отримали</h2>
-      <p class="mt-2 text-ink-2">Передзвонимо в робочий час: {SITE.hours}.</p>
+      <p class="mt-2 text-ink-2"><span data-hours-open>Передзвонимо в робочий час: {SITE.hours}.</span><span data-hours-closed class="hidden">Зараз неробочий час. Передзвонимо в найближчий робочий день після 9:00.</span></p>
     </div>
     <aside class="space-y-3">
       <div class="card p-5">

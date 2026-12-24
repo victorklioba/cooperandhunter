@@ -1,0 +1,163 @@
+---
+// Калькулятор потужності: за площею та умовами кімнати рахує потрібний холод і показує настінні моделі.
+// Правила ті самі, що в статті «Як підібрати потужність кондиціонера» (src/content/articles).
+import Page from '../layouts/Page.astro';
+import { categories, productOrder } from '../lib/catalog';
+import { SITE, url, jsonLdSafe, isAccessory } from '../lib/site';
+import { INSTALL_PRICE } from '../data/install.mjs';
+
+const wall = categories.find((c) => c.slug === 'nastinni-kondytsionery')!;
+const models = wall.products
+  .filter((p) => p.price > 0 && p.area && !isAccessory(p.name))
+  .sort(productOrder)
+  .map((p) => ({ n: p.name, s: p.slug, i: p.image, p: p.price, a: p.area, h: p.heatMin, k: p.inStock ? 1 : 0, t: p.seriesTitle ?? '' }));
+const data = { install: INSTALL_PRICE, catalog: `/catalog/${wall.slug}/`, models };
+---
+<Page title="Калькулятор потужності кондиціонера за площею" h1="Підбір кондиціонера за площею кімнати" crumb="Підбір потужності" description="Калькулятор потужності кондиціонера: вкажіть площу, висоту стелі, сонячну сторону і кількість людей. Покажемо потрібну потужність і моделі Cooper&Hunter з цінами." lead="Вкажіть параметри кімнати. Калькулятор порахує потрібну потужність охолодження і покаже моделі, які з нею впораються.">
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,420px)_1fr] lg:gap-10">
+    <form class="card space-y-5 p-5 sm:p-6 lg:self-start" data-calc novalidate>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="label" for="c-area">Площа, м²</label><input class="input" id="c-area" name="area" type="number" inputmode="decimal" min="5" max="200" step="1" value="20" required /></div>
+        <div><label class="label" for="c-height">Висота стелі, м</label><input class="input" id="c-height" name="height" type="number" inputmode="decimal" min="2.2" max="6" step="0.1" value="2.7" required /></div>
+      </div>
+      <fieldset>
+        <legend class="label">Сонце у вікнах</legend>
+        <div class="grid grid-cols-3 gap-2">
+          {[['30', 'Тінь, північ'], ['35', 'Звичайно'], ['40', 'Сонячна сторона']].map(([v, t]) => (
+            <label class="flex min-h-12 cursor-pointer items-center justify-center rounded-[10px] border border-line px-2 text-center text-[13px] leading-tight text-ink-2 has-checked:border-cold has-checked:bg-cold has-checked:text-white">
+              <input type="radio" name="sun" value={v} checked={v === '35'} class="sr-only" />{t}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="label" for="c-people">Людей у кімнаті</label><input class="input" id="c-people" name="people" type="number" inputmode="numeric" min="1" max="30" step="1" value="2" /></div>
+        <div><label class="label" for="c-tech">Техніка, шт.</label><input class="input" id="c-tech" name="tech" type="number" inputmode="numeric" min="0" max="20" step="1" value="0" aria-describedby="c-tech-hint" /></div>
+      </div>
+      <p id="c-tech-hint" class="!mt-2 text-[13px] text-mute">Техніка: комп'ютер, великий телевізор, духовка чи плита, що працюють одночасно з кондиціонером.</p>
+      <label class="flex cursor-pointer items-start gap-2.5 text-[15px]"><input type="checkbox" name="top" class="mt-0.5 h-5 w-5 shrink-0 accent-cold" />Останній поверх або кімната під дахом</label>
+      <label class="flex cursor-pointer items-start gap-2.5 text-[15px]"><input type="checkbox" name="heat" class="mt-0.5 h-5 w-5 shrink-0 accent-cold" />Буду гріти кондиціонером взимку</label>
+    </form>
+
+    <div aria-live="polite">
+      <div class="rounded-[20px] bg-cold-50 p-5 sm:p-7">
+        <p class="text-[14px] text-ink-2">Потрібна потужність охолодження</p>
+        <p class="mt-1 text-[2.4rem] leading-none font-bold text-cold"><span data-kw>2,1</span> кВт</p>
+        <p class="mt-3 text-[16px] font-semibold text-ink" data-verdict></p>
+        <p class="mt-1 text-[14px] text-ink-2" data-why></p>
+      </div>
+
+      <div class="mt-6" data-models-wrap>
+        <div class="flex items-end justify-between gap-4">
+          <h2 class="text-xl font-bold sm:text-2xl">Моделі, які підійдуть</h2>
+          <a href={url(data.catalog)} class="shrink-0 text-[15px] font-medium text-cold hover:underline" data-all>Усі варіанти</a>
+        </div>
+        <ul class="mt-4 space-y-3" data-models></ul>
+      </div>
+
+      <div class="mt-6 hidden rounded-[14px] border border-line p-5" data-big>
+        <p class="font-semibold text-ink">Для такого приміщення одного настінного блока замало</p>
+        <p class="mt-1.5 text-[15px] text-ink-2">Зазвичай ставлять два кондиціонери, <a class="font-medium text-cold hover:underline" href={url('/catalog/multy-split-systemy/')}>мульти-спліт систему</a> або касетний чи канальний блок. Інженер порахує варіанти безкоштовно.</p>
+        <div class="mt-4 flex flex-col gap-2.5 sm:flex-row">
+          <a href={`tel:${SITE.phones[0].tel}`} class="btn-accent">{SITE.phones[0].label}</a>
+          <a href={url('/backcall/')} class="btn-ghost">Замовити дзвінок</a>
+        </div>
+      </div>
+
+      <p class="mt-6 text-[13px] leading-relaxed text-mute">Розрахунок орієнтовний: 30-40 Вт холоду на кубічний метр залежно від сонця, 100 Вт на кожну людину понад двох і 300 Вт на одиницю техніки. Остаточну модель підтвердить інженер після уточнення планування і місця монтажу. Детальніше в статті <a class="text-cold hover:underline" href={url('/articles/yak-pidibraty-potuzhnist-kondytsionera/')}>як підібрати потужність кондиціонера</a>.</p>
+    </div>
+  </div>
+
+  <script type="application/json" id="calc-data" set:html={jsonLdSafe(data)} />
+  <script>
+    import { track } from '../scripts/analytics';
+
+    interface Model { n: string; s: string; i: string; p: number; a: number; h: number | null; k: number; t: string }
+    const data = JSON.parse(document.getElementById('calc-data')!.textContent!) as { install: number; catalog: string; models: Model[] };
+    // Типорозміри: номінальний холод (кВт) і площа, за якою моделі позначені в каталозі
+    const CLASSES = [
+      { m: '07', kw: 2.1, a: 20 },
+      { m: '09', kw: 2.6, a: 25 },
+      { m: '12', kw: 3.5, a: 35 },
+      { m: '18', kw: 5.1, a: 50 },
+      { m: '24', kw: 7.0, a: 70 },
+    ];
+    const base = window.CH.base;
+    const form = document.querySelector<HTMLFormElement>('[data-calc]')!;
+    const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+    const fmt = (n: number) => new Intl.NumberFormat('uk-UA').format(n) + ' грн';
+    const num = (name: string, min: number, max: number, def: number) => {
+      const v = parseFloat(String(new FormData(form).get(name) || '').replace(',', '.'));
+      return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
+    };
+    const el = (tag: string, cls: string, text?: string) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
+
+    function calc() {
+      const f = new FormData(form);
+      const area = num('area', 5, 200, 20);
+      const height = num('height', 2.2, 6, 2.7);
+      const people = Math.round(num('people', 1, 30, 2));
+      const tech = Math.round(num('tech', 0, 20, 0));
+      const heat = f.get('heat') === 'on';
+      let watts = area * height * Number(f.get('sun') || 35);
+      if (f.get('top') === 'on') watts *= 1.15;
+      watts += Math.max(0, people - 2) * 100 + tech * 300;
+      const kw = watts / 1000;
+      $('[data-kw]').textContent = kw.toFixed(1).replace('.', ',');
+
+      const idx = CLASSES.findIndex((c) => c.kw >= kw - 0.005);
+      const cls = idx >= 0 ? CLASSES[idx] : null;
+      $('[data-big]').classList.toggle('hidden', !!cls);
+      $('[data-models-wrap]').classList.toggle('hidden', !cls);
+      if (!cls) {
+        $('[data-verdict]').textContent = 'Це більше, ніж дає найпотужніший настінний кондиціонер (24, близько 7 кВт).';
+        $('[data-why]').textContent = '';
+        return { kw, cls: 'over' };
+      }
+      $('[data-verdict]').textContent = `Вам підійде типорозмір ${cls.m}: близько ${String(cls.kw).replace('.', ',')} кВт холоду.`;
+      $('[data-why]').textContent = heat
+        ? 'Для обігріву взимку показуємо спершу серії, що працюють при морозі до -25 °C і нижче.'
+        : `Число ${cls.m} стоїть у назві моделі, наприклад CH-S${cls.m}...`;
+
+      const next = CLASSES[idx + 1]?.a ?? Infinity;
+      let list = data.models.filter((m) => m.a >= cls.a && m.a < next);
+      if (heat) {
+        const cold = list.filter((m) => m.h != null && m.h <= -25);
+        if (cold.length) list = cold;
+      }
+      const top = list.slice(0, 4);
+      const withInstall = cls.a <= 35;
+      $('[data-models]').replaceChildren(...top.map((m) => {
+        const li = el('li', 'card relative flex flex-wrap items-center gap-x-3 gap-y-2 p-3 sm:flex-nowrap sm:gap-4 sm:p-4');
+        const img = document.createElement('img');
+        img.src = base + m.i; img.alt = ''; img.loading = 'lazy'; img.width = 96; img.height = 96;
+        img.className = 'h-20 w-20 shrink-0 object-contain sm:h-24 sm:w-24';
+        const body = el('div', 'min-w-0 flex-1');
+        const a = el('a', 'block text-[15px] leading-snug font-semibold text-ink [overflow-wrap:anywhere] after:absolute after:inset-0 hover:text-cold', m.n) as HTMLAnchorElement;
+        a.href = `${base}/product/${m.s}/`;
+        const meta = [m.t ? `Серія ${m.t}` : '', `до ${m.a} м²`, m.h != null ? `обігрів до ${m.h} °C` : ''].filter(Boolean).join(' · ');
+        body.append(a, el('p', 'mt-1 text-[13px] text-mute', meta), el('p', `mt-1 text-[13px] font-medium ${m.k ? 'text-ok' : 'text-warn'}`, m.k ? '✓ В наявності' : 'Під замовлення'));
+        const price = el('div', 'flex basis-full items-baseline justify-between gap-3 border-t border-line pt-2 sm:block sm:basis-auto sm:shrink-0 sm:border-0 sm:pt-0 sm:text-right');
+        price.append(el('p', 'text-[1.05rem] font-bold whitespace-nowrap sm:text-[1.2rem]', fmt(m.p)));
+        if (withInstall) price.append(el('p', 'text-[12px] whitespace-nowrap text-mute', `з монтажем ${fmt(m.p + data.install)}`));
+        li.append(img, body, price);
+        return li;
+      }));
+      if (!top.length) $('[data-models]').replaceChildren(el('li', 'card p-5 text-[15px] text-ink-2', 'Зараз у каталозі немає настінних моделей цього типорозміру з ціною. Зателефонуйте, підберемо варіант під замовлення.'));
+      const all = $<HTMLAnchorElement>('[data-all]');
+      all.href = `${base}${data.catalog}?area=${cls.a}`;
+      all.classList.toggle('hidden', list.length <= top.length);
+      return { kw, cls: cls.m };
+    }
+
+    let timer = 0;
+    form.addEventListener('input', () => {
+      const r = calc();
+      // В аналітику йде лише підсумок, і не на кожен натиск клавіші
+      clearTimeout(timer);
+      timer = window.setTimeout(() => track('calculator_result', { size_class: r.cls, cooling_kw: Number(r.kw.toFixed(1)) }), 2500);
+    });
+    form.addEventListener('submit', (e) => e.preventDefault());
+    calc();
+  </script>
+</Page>

@@ -1,0 +1,110 @@
+---
+// Порівняння до 4 моделей: список зберігається в браузері (src/scripts/compare.ts), дані з /compare-data.json.
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { url } from '../lib/site';
+---
+<Base title="Порівняння моделей" description="Порівняння характеристик кондиціонерів Cooper&Hunter: потужність, шум, обігрів, ціна." noindex>
+  <div class="container-x">
+    <Breadcrumbs items={[{ label: 'Порівняння' }]} />
+    <div class="flex flex-wrap items-end justify-between gap-3 pt-2">
+      <h1 class="text-[1.75rem] leading-tight font-bold sm:text-4xl">Порівняння моделей</h1>
+      <label class="hidden cursor-pointer items-center gap-2.5 text-[15px]" data-diff-wrap><input type="checkbox" class="h-5 w-5 accent-cold" data-diff />Лише відмінності</label>
+    </div>
+
+    <div class="mt-8 hidden card p-8 text-center sm:p-10" data-empty>
+      <p class="text-lg font-semibold">Ще нічого не обрано</p>
+      <p class="mx-auto mt-1 max-w-md text-ink-2">Натисніть «Порівняти» на картках двох-чотирьох моделей у каталозі, і тут з'явиться таблиця з їхніми характеристиками поруч.</p>
+      <a href={url('/catalog/')} class="btn-primary mt-6">До каталогу</a>
+    </div>
+    <p class="mt-8 hidden text-ink-2" data-error role="alert">Не вдалося завантажити характеристики. Оновіть сторінку або відкрийте моделі в каталозі.</p>
+
+    <div class="mt-6 hidden overflow-x-auto rounded-[14px] border border-line" data-table-wrap tabindex="0" role="region" aria-label="Таблиця порівняння">
+      <table class="w-full border-collapse text-[14px]" data-table></table>
+    </div>
+    <p class="mt-3 hidden text-[13px] text-mute" data-hint>Рядки, де значення відрізняються, виділено кольором. Додати ще модель можна з каталогу, одночасно порівнюються до 4.</p>
+  </div>
+
+  <script>
+    import { getCompare, saveCompare } from '../scripts/compare';
+
+    interface Item { n: string; s: string; i: string; p: number; u: number; k: number; t: string; specs: [string, string][] }
+    const base = window.CH.base;
+    const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const fmt = (n: number) => (n > 0 ? new Intl.NumberFormat('uk-UA').format(n) + ' грн' : 'Ціну уточнюйте');
+    let all: Record<string, Item> | null = null;
+
+    function render() {
+      const codes = getCompare().filter((c) => !all || all[String(c)]);
+      const has = codes.length > 0 && !!all;
+      $('[data-empty]').classList.toggle('hidden', codes.length > 0);
+      for (const s of ['[data-table-wrap]', '[data-hint]']) $(s).classList.toggle('hidden', !has);
+      $('[data-diff-wrap]').classList.toggle('hidden', !(has && codes.length > 1));
+      $('[data-diff-wrap]').classList.toggle('flex', has && codes.length > 1);
+      if (!has || !all) return;
+      const items = codes.map((c) => ({ code: c, ...all![String(c)] }));
+      const onlyDiff = $<HTMLInputElement>('[data-diff]').checked && items.length > 1;
+      const table = $('[data-table]');
+      const col = 'min-w-[170px] border-l border-line px-3 py-2.5 align-top sm:min-w-[210px] sm:px-4';
+      const first = 'sticky left-0 z-10 w-[120px] min-w-[120px] bg-white px-3 py-2.5 text-left align-top font-normal text-mute [overflow-wrap:anywhere] sm:w-[220px] sm:min-w-[220px] sm:px-4';
+
+      const head = el('tr');
+      head.append(el('th', first.replace('bg-white', 'bg-paper-2'), 'Модель'));
+      for (const it of items) {
+        const th = el('th', `${col} bg-paper-2 text-left font-normal`);
+        const img = el('img', 'mx-auto h-28 w-28 object-contain');
+        img.src = base + it.i; img.alt = ''; img.width = 112; img.height = 112;
+        const a = el('a', 'mt-2 block font-semibold leading-snug text-ink [overflow-wrap:anywhere] hover:text-cold', it.n);
+        a.href = `${base}/product/${it.s}/`;
+        const rm = el('button', 'mt-2 text-[13px] text-mute underline hover:text-heat', 'Прибрати');
+        rm.type = 'button';
+        rm.setAttribute('aria-label', `Прибрати з порівняння: ${it.n}`);
+        rm.addEventListener('click', () => saveCompare(getCompare().filter((c) => c !== it.code)));
+        th.append(img, a, el('p', 'mt-0.5 text-[12px] text-mute', it.t), rm);
+        head.append(th);
+      }
+      const rows: HTMLTableRowElement[] = [head];
+
+      const priceRow = el('tr', 'border-t border-line');
+      priceRow.append(el('th', first, 'Ціна'));
+      for (const it of items) {
+        const td = el('td', col);
+        td.append(el('p', 'text-[1.1rem] font-bold whitespace-nowrap', fmt(it.p)), el('p', `text-[12px] font-medium ${it.k ? 'text-ok' : 'text-warn'}`, it.k ? '✓ В наявності' : 'Під замовлення'));
+        if (it.p > 0) {
+          const buy = el('button', 'mt-2 inline-flex h-10 items-center justify-center rounded-[10px] bg-heat px-4 text-[14px] font-semibold text-white hover:bg-heat-2', 'Купити');
+          buy.type = 'button';
+          Object.assign(buy.dataset, { addToCart: '', code: String(it.code), name: it.n, price: String(it.u), uah: String(it.p), image: it.i, url: `/product/${it.s}/` });
+          td.append(buy);
+        }
+        priceRow.append(td);
+      }
+      rows.push(priceRow);
+
+      const labels: string[] = [];
+      for (const it of items) for (const [l] of it.specs) if (!labels.includes(l)) labels.push(l);
+      for (const l of labels) {
+        const vals = items.map((it) => it.specs.find(([k]) => k === l)?.[1] ?? '');
+        const differs = new Set(vals.map((v) => v.trim().toLowerCase())).size > 1;
+        if (onlyDiff && !differs) continue;
+        const mark = differs && items.length > 1;
+        const tr = el('tr', 'border-t border-line');
+        tr.append(el('th', mark ? first.replace('bg-white', 'bg-cold-50') : first, l));
+        tr.firstElementChild!.setAttribute('scope', 'row');
+        for (const v of vals) tr.append(el('td', `${col} [overflow-wrap:anywhere] ${mark ? 'bg-cold-50/60 font-medium text-ink' : 'text-ink-2'}`, v || '-'));
+        rows.push(tr);
+      }
+      table.replaceChildren(...rows);
+    }
+
+    document.addEventListener('compare:change', render);
+    $('[data-diff]').addEventListener('change', render);
+    render();
+    if (getCompare().length) {
+      fetch(`${base}/compare-data.json`, { signal: AbortSignal.timeout(15000) })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((j) => { all = j; render(); })
+        .catch(() => $('[data-error]').classList.remove('hidden'));
+    }
+  </script>
+</Base>
