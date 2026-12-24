@@ -55,6 +55,12 @@ export function priceLabel(n: number): string {
   return n > 0 ? formatUah(n) : NO_PRICE;
 }
 
+/** Напис про наявність: останні 1-2 штуки показуємо числом, щоб покупець не відкладав і не дивувався відмові. */
+export function stockLabel(stock: number, where = ''): string {
+  if (stock <= 0) return 'Під замовлення';
+  return stock <= 2 ? `✓ Залишилось ${stock} шт.` : `✓ В наявності${where}`;
+}
+
 /** Аксесуари (модулі, комплекти) показуються після основних товарів. */
 export function isAccessory(name: string): boolean {
   return /модуль|kit\b/i.test(name);

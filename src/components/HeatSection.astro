@@ -1,0 +1,32 @@
+---
+// Блок «Опалення кондиціонером взимку» на головній: серії настінних кондиціонерів за найнижчою температурою обігріву.
+import { categories } from '../lib/catalog';
+import { url } from '../lib/site';
+
+const wall = categories.find((c) => c.slug === 'nastinni-kondytsionery')!;
+const heatGroups = [-30, -25, -15].map((t) => ({
+  t,
+  series: wall.series.filter((s) => {
+    const mins = s.products.map((p) => p.heatMin).filter((n): n is number => n != null);
+    return mins.length && Math.min(...mins) === t;
+  }),
+})).filter((g) => g.series.length);
+---
+<section class="container-x pt-12">
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.4fr] lg:gap-12">
+    <div>
+      <h2 class="text-2xl font-bold sm:text-3xl">Опалення кондиціонером взимку</h2>
+      <p class="mt-3 text-ink-2">Інверторні моделі Cooper&Hunter гріють як тепловий насос. Оберіть серію за найнижчою температурою, при якій вона працює на обігрів.</p>
+      <div class="mt-5"><div class="thermo h-2 rounded-full"></div><div class="mt-1.5 flex justify-between text-[12px] text-mute"><span>-30 °C</span><span>0 °C</span><span>+54 °C</span></div></div>
+    </div>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {heatGroups.map((g) => (
+        <div class="rounded-[14px] border border-line p-4">
+          <p class="text-[1.8rem] leading-none font-bold text-cold">{g.t} °C</p>
+          <p class="mt-1 text-[13px] text-mute">обігрів при морозі</p>
+          <ul class="mt-3 space-y-1">{g.series.map((s) => <li><a href={url(`/catalog/${wall.slug}/${s.slug}/`)} class="text-[15px] font-medium text-ink hover:text-cold">{s.title}</a></li>)}</ul>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

@@ -28,6 +28,7 @@ const ogImage = new URL(url(`/og/${ogKey}.jpg`), Astro.site).href;
 
 const nav = [
   { href: '/catalog/', label: 'Каталог' },
+  { href: '/calculator/', label: 'Підбір потужності' },
   { href: '/installation/', label: 'Монтаж' },
   { href: '/warranty/', label: 'Гарантія і сервіс' },
   { href: '/about/', label: 'Про бренд' },
@@ -80,13 +81,19 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     <link rel="sitemap" href={url('/sitemap-index.xml')} />
     <link rel="alternate" type="application/rss+xml" title="Поради і статті" href={url('/articles/rss.xml')} />
     {ld.map((o) => <script type="application/ld+json" set:html={jsonLdSafe(o)} />)}
-    <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${SITE.gaId}`}></script>
-    <script is:inline define:vars={{ gaId: SITE.gaId }}>
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = function(){dataLayer.push(arguments);};
-      window.gtag('js', new Date());
-      window.gtag('config', gaId);
-    </script>
+    {SITE.gaId && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${SITE.gaId}`}></script>}
+    {SITE.gaId && (
+      <script is:inline define:vars={{ gaId: SITE.gaId }}>
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function(){dataLayer.push(arguments);};
+        // Consent Mode v2: до згоди відвідувача (src/scripts/consent.ts) аналітичні cookies не зберігаються
+        var granted = false;
+        try { granted = localStorage.getItem('ch-consent') === 'granted'; } catch (e) {}
+        window.gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: granted ? 'granted' : 'denied' });
+        window.gtag('js', new Date());
+        window.gtag('config', gaId);
+      </script>
+    )}
     <script is:inline define:vars={{ base: import.meta.env.BASE_URL, mail: SITE.mail, rate: SITE.rate, phone: { label: SITE.phones[0].label, tel: SITE.phones[0].tel } }}>
       window.CH = { base: base.replace(/\/$/, ''), mail, rate, phone };
     </script>
@@ -99,6 +106,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
         <span class="flex items-center gap-1.5"><Icon name="pin" class="h-4 w-4 text-cold" />Салон: {SITE.address}</span>
         <span class="flex items-center gap-1.5"><Icon name="clock" class="h-4 w-4 text-cold" />{SITE.hours}</span>
         <nav class="ml-auto flex items-center gap-5" aria-label="Інформація">
+          <a href={url('/calculator/')} class="hover:text-cold">Підбір потужності</a>
           <a href={url('/installation/')} class="hover:text-cold">Монтаж</a>
           <a href={url('/warranty/')} class="hover:text-cold">Гарантія і сервіс</a>
           <a href={url('/about/')} class="hover:text-cold">Про бренд</a>
@@ -222,16 +230,34 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
       <div class="border-t border-white/10">
         <div class="container-x flex flex-col gap-2 py-5 text-[12px] text-[#93a1bd] sm:flex-row sm:justify-between">
           <span>© {new Date().getFullYear()} Cooper&Hunter Львів, Еко-СТ</span>
-          <span>Ціни в гривнях, наявність уточнюйте в менеджера</span>
+          <span>Ціни в гривнях, наявність уточнюйте в менеджера{SITE.gaId && <> · <button type="button" data-consent-open class="underline hover:text-white">Налаштування cookies</button></>}</span>
         </div>
       </div>
     </footer>
 
     <nav class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 gap-2 border-t border-line bg-white px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden" aria-label="Швидкі дії">
       <a href={url('/catalog/')} class="flex h-12 items-center justify-center gap-1.5 rounded-[10px] bg-paper-2 text-[13px] font-semibold text-ink"><Icon name="grid" class="h-5 w-5" />Каталог</a>
-      <a href={`tel:${SITE.phones[0].tel}`} class="flex h-12 items-center justify-center gap-1.5 rounded-[10px] bg-heat text-[13px] font-semibold text-white"><Icon name="phone" class="h-5 w-5" />Дзвінок</a>
+      <a href={`tel:${SITE.phones[0].tel}`} data-call-cta={url('/backcall/')} class="flex h-12 items-center justify-center gap-1.5 rounded-[10px] bg-heat text-[13px] font-semibold text-white"><Icon name="phone" class="h-5 w-5" />Дзвінок</a>
       <a href={url('/cart/')} class="relative flex h-12 items-center justify-center gap-1.5 rounded-[10px] bg-paper-2 text-[13px] font-semibold text-ink"><Icon name="cart" class="h-5 w-5" />Кошик<span data-cart-count class="hidden min-w-[18px] rounded-full bg-heat px-1 text-center text-[11px] leading-[18px] text-white">0</span></a>
     </nav>
+
+    <div data-compare-bar class="fixed right-3 bottom-[calc(8.75rem+env(safe-area-inset-bottom))] z-30 hidden max-w-[calc(100%-1.5rem)] lg:right-6 lg:bottom-6">
+      <p data-compare-note class="mb-2 hidden rounded-[10px] bg-ink px-3 py-2 text-[13px] text-white" role="status"></p>
+      <div class="ml-auto flex w-fit items-center overflow-hidden rounded-full bg-cold text-white shadow-xl">
+        <a href={url('/compare/')} class="flex h-12 items-center gap-2 pr-3 pl-5 text-[14px] font-semibold hover:bg-cold-2">Порівняти <span data-compare-count class="min-w-6 rounded-full bg-white px-1.5 text-center text-cold">0</span></a>
+        <button type="button" data-compare-clear aria-label="Очистити порівняння" class="flex h-12 w-11 items-center justify-center border-l border-white/20 hover:bg-cold-2"><Icon name="close" class="h-5 w-5" /></button>
+      </div>
+    </div>
+
+    {SITE.gaId && (
+      <div data-consent class="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 mx-auto hidden max-w-xl rounded-[14px] border border-line bg-white p-4 shadow-xl lg:right-auto lg:bottom-4 lg:left-4 lg:mx-0" role="region" aria-label="Згода на cookies">
+        <p class="text-[14px] leading-relaxed text-ink-2">Дозволите рахувати відвідування через Google Analytics? Без згоди аналітичні cookies вимкнені, сайт працює так само.</p>
+        <div class="mt-3 flex gap-2">
+          <button type="button" data-consent-yes class="btn-primary !min-h-10 flex-1 !text-[14px]">Погоджуюсь</button>
+          <button type="button" data-consent-no class="btn-ghost !min-h-10 flex-1 !text-[14px]">Ні, дякую</button>
+        </div>
+      </div>
+    )}
 
     <CartDialog />
 
@@ -241,11 +267,17 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
       import { initAnalytics } from '../scripts/analytics';
       import { initMenu } from '../scripts/menu';
       import { initSearch } from '../scripts/search';
+      import { initCompare } from '../scripts/compare';
+      import { initConsent } from '../scripts/consent';
+      import { initHours } from '../scripts/hours';
       initMenu();
       initSearch();
       initCart();
       initCartDialog();
       initAnalytics();
+      initCompare();
+      initConsent();
+      initHours();
     </script>
   </body>
 </html>
