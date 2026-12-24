@@ -16,7 +16,9 @@ export function getCart(): CartItem[] {
     // Пошкоджений запис у браузері не має ламати сторінку
     const v: unknown = JSON.parse(localStorage.getItem(KEY) || '[]');
     if (!Array.isArray(v)) return [];
-    return v.filter((i) => i && typeof i.name === 'string' && typeof i.url === 'string' && typeof i.image === 'string' && Number.isInteger(i.qty) && i.qty > 0);
+    // Посилання і фото лише як шляхи цього сайту
+    const local = (p: unknown) => typeof p === 'string' && /^\/(?![/\\])/.test(p);
+    return v.filter((i) => i && typeof i.name === 'string' && local(i.url) && local(i.image) && Number.isInteger(i.qty) && i.qty > 0);
   } catch { return []; }
 }
 /** Монтаж прив'язаний до свого товару: зникає разом з ним і не перевищує його кількість. */
