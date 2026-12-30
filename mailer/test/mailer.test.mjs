@@ -119,7 +119,7 @@ test('preflight і health', async () => {
   const o = await fetch(`${base}/api/mail/order`, { method: 'OPTIONS', headers: { Origin: 'https://victorklioba.github.io' } });
   assert.equal(o.status, 204);
   const h = await (await fetch(`${base}/api/mail/health`)).json();
-  assert.deepEqual(h, { ok: true, configured: true });
+  assert.deepEqual(h, { ok: true, configured: true, telegram: false });
 });
 
 test('без SMTP відповідає 503', async () => {
