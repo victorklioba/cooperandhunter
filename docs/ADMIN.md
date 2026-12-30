@@ -1,7 +1,7 @@
 # Адмінка каталогу
 
-Сторінка **https://cooperandhunter.lviv.ua/admin/** (і та сама на **https://cooperandhunter.ternopil.ua/admin/**), вхід за логіном і паролем: товари, ціни (зокрема з Excel), залишки, фото, курс долара і ціна монтажу, журнал заявок, статті, акційні банери, історія змін з відкатом.
-Одна адмінка на обидва сайти: зміни однаково потрапляють на cooperandhunter.lviv.ua і cooperandhunter.ternopil.ua.
+Сторінка **https://cooperandhunter.lviv.ua/admin/**, вхід за логіном і паролем: товари, ціни (зокрема з Excel), залишки, фото, курс долара і ціна монтажу, журнал заявок, статті, акційні банери, історія змін з відкатом.
+Одна адмінка на обидва сайти (на тернопільському домені `/admin/` вимкнено): зміни однаково потрапляють на cooperandhunter.lviv.ua і cooperandhunter.ternopil.ua.
 
 ## Як це працює
 
@@ -52,7 +52,7 @@
 
 ## Увімкнення на VPS (один раз)
 
-1. **Оновити налаштування серверів** (створить або доповнить `/etc/cooperandhunter-admin.env`, встановить адмінку, systemd і `/admin/` в nginx обох сайтів):
+1. **Оновити налаштування серверів** (створить або доповнить `/etc/cooperandhunter-admin.env`, встановить адмінку, systemd і `/admin/` в nginx львівського сайту):
    ```bash
    curl -fsSL https://raw.githubusercontent.com/victorklioba/cooperandhunter/main/deploy/setup-vps.sh \
      | sudo DOMAIN=cooperandhunter.lviv.ua bash
@@ -73,22 +73,22 @@
    sudo nano /etc/cooperandhunter-admin.env
    # ADMIN_USERS=andy:s1....,viktor:s1....
    # GITHUB_TOKEN=github_pat_...
-   # ORIGIN=https://cooperandhunter.lviv.ua,https://cooperandhunter.ternopil.ua
+   # ORIGIN=https://cooperandhunter.lviv.ua
    sudo systemctl restart cooperandhunter-admin
    ```
-5. Відкрити https://cooperandhunter.lviv.ua/admin/ або https://cooperandhunter.ternopil.ua/admin/ і увійти.
+5. Відкрити https://cooperandhunter.lviv.ua/admin/ і увійти.
 
-Адмінка одна (сервіс `cooperandhunter-admin` на VPS), тернопільський nginx веде `/admin/` на неї ж. Каталог, ціни і курс спільні: зберігаєш на будь-якому домені, оновлюються обидва сайти.
+Адмінка одна (сервіс `cooperandhunter-admin` на VPS) і відкривається лише на cooperandhunter.lviv.ua. Каталог, ціни і курс спільні: зберігаєш один раз, оновлюються обидва сайти. Заявки з Тернополя теж тут, у вкладці «Замовлення».
 
 Змінити пароль: знову `passwd.mjs` з тим самим логіном і замінити рядок у `ADMIN_USERS`. Забрати доступ: прибрати рядок і `sudo systemctl restart cooperandhunter-admin` (усі сесії скидаються).
 
 ## Необов'язково: вхід через Google
 
-Зараз не використовується. Якщо колись знадобиться кнопка «Увійти через Google»: створити OAuth-клієнт (Google Cloud Console → Google Auth Platform → Clients → Web application) з адресами повернення `https://cooperandhunter.lviv.ua/admin/auth/google/callback` і `https://cooperandhunter.ternopil.ua/admin/auth/google/callback`, вписати `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` і `ADMIN_EMAILS` (email через кому) та перезапустити сервіс. Поки ці рядки порожні, кнопки Google на сторінці входу немає.
+Зараз не використовується. Якщо колись знадобиться кнопка «Увійти через Google»: створити OAuth-клієнт (Google Cloud Console → Google Auth Platform → Clients → Web application) з адресою повернення `https://cooperandhunter.lviv.ua/admin/auth/google/callback`, вписати `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` і `ADMIN_EMAILS` (email через кому) та перезапустити сервіс. Поки ці рядки порожні, кнопки Google на сторінці входу немає.
 
 ## Безпека
 
-- Сесія 12 годин у cookie `HttpOnly; Secure; SameSite=Strict`, окрема для кожного домену.
+- Сесія 12 годин у cookie `HttpOnly; Secure; SameSite=Strict`.
 - Вхід за логіном і паролем (хеш scrypt, `ADMIN_USERS`). Ліміт спроб: 10 за хвилину в nginx, 10 невдалих за 15 хв з однієї IP і 50 загалом у сервісі (не діє на IP, з якої за останні 30 днів уже входили).
 - Запити зі змінами приймаються лише з адрес у `ORIGIN` (захист від CSRF), сторінки адмінки з суворим CSP і `noindex`.
 - У коміти (репозиторії публічні) потрапляє лише ім'я до `@`, а не повна адреса.
