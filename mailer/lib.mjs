@@ -73,7 +73,7 @@ export function validate(kind, body, { minFillMs = 2500 } = {}) {
   return { ok: false, status: 404, error: 'kind' };
 }
 
-const fmt = (n) => new Intl.NumberFormat('uk-UA').format(n).replace(/ /g, ' ') + ' грн';
+export const fmt = (n) => new Intl.NumberFormat('uk-UA').format(n).replace(/ /g, ' ') + ' грн';
 
 export const SITE_TAG = /^\[Сайт: [^\]\n]{1,40}\]/;
 
@@ -83,6 +83,21 @@ function catalogPrice(item, prices) {
   if (item.code) return prices.items?.[item.code] ?? null;
   if (/монтаж/i.test(item.name) && prices.install) return prices.install;
   return undefined;
+}
+
+export const orderTotal = (d) => d.items.reduce((s, i) => s + i.price * i.qty, 0);
+
+/** Рядки з товарами замовлення і застереженнями про ціну (спільні для листа і Telegram). */
+export function itemLines(d, prices = null) {
+  const lines = [];
+  d.items.forEach((i, n) => {
+    lines.push(`${n + 1}. ${i.name}${i.code ? ` (код ${i.code})` : ''}`);
+    lines.push(`   ${i.qty} шт. × ${i.price ? fmt(i.price) : 'ціну уточнити'} = ${i.price ? fmt(i.price * i.qty) : '-'}`);
+    const now = catalogPrice(i, prices);
+    if (now === null) lines.push('   УВАГА: товару з цим кодом немає в каталозі сайту, перевірте ціну');
+    else if (now !== undefined && now > 0 && now !== i.price) lines.push(`   УВАГА: на сайті зараз ${fmt(now)}, перевірте ціну`);
+  });
+  return lines;
 }
 
 /**
@@ -97,16 +112,8 @@ export function compose(kind, d, { label = '', site = '', prices = null } = {}) 
   let subject;
   if (kind === 'order') {
     subject = `${pre}Нове замовлення №${d.orderId}`;
-    const total = d.items.reduce((s, i) => s + i.price * i.qty, 0);
-    lines.push(`Нове замовлення №${d.orderId}`, '');
-    d.items.forEach((i, n) => {
-      lines.push(`${n + 1}. ${i.name}${i.code ? ` (код ${i.code})` : ''}`);
-      lines.push(`   ${i.qty} шт. × ${i.price ? fmt(i.price) : 'ціну уточнити'} = ${i.price ? fmt(i.price * i.qty) : '-'}`);
-      const now = catalogPrice(i, prices);
-      if (now === null) lines.push('   УВАГА: товару з цим кодом немає в каталозі сайту, перевірте ціну');
-      else if (now !== undefined && now > 0 && now !== i.price) lines.push(`   УВАГА: на сайті зараз ${fmt(now)}, перевірте ціну`);
-    });
-    lines.push('', `Разом: ${fmt(total)}`);
+    lines.push(`Нове замовлення №${d.orderId}`, '', ...itemLines(d, prices));
+    lines.push('', `Разом: ${fmt(orderTotal(d))}`);
   } else {
     subject = `${pre}Запит на дзвінок: ${d.name}`;
     lines.push('Запит на зворотний дзвінок');

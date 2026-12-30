@@ -9,6 +9,7 @@
 - Пароль SMTP лежить лише у файлі `/etc/cooperandhunter-mail.env` на сервері (права 600, власник root). У репозиторії його немає і бути не повинно: репозиторій публічний.
 - Старого бекенду для листів більше немає. Якщо сервіс не налаштований або SMTP не відповідає, покупець бачить прохання зателефонувати, а в журналі сервісу видно причину.
 - Код сервісу оновлюється разом із сайтом (таймер раз на 10 хвилин), після оновлення systemd перезапускає його сам.
+- Заявки можна дублювати в Telegram: [TELEGRAM.md](TELEGRAM.md). Тоді покупець бачить помилку, лише якщо не спрацювали і лист, і Telegram.
 
 ## Захист від спаму
 
@@ -50,10 +51,10 @@
 systemctl status cooperandhunter-mailer                  # чи працює
 journalctl -u cooperandhunter-mailer -n 50               # журнал (sent order ..., smtp error ...)
 sudo systemctl restart cooperandhunter-mailer            # після зміни /etc/cooperandhunter-mail.env
-curl -s http://127.0.0.1:8787/api/mail/health            # {"ok":true,"configured":true}
+curl -s http://127.0.0.1:8787/api/mail/health            # {"ok":true,"configured":true,"telegram":false}
 ```
 
-Відповіді сервісу: `200` надіслано, `400` помилка в полях або спам, `403` чужий сайт, `429` забагато заявок, `502` SMTP не прийняв лист (дивись журнал), `503` не задано SMTP_HOST, MAIL_FROM чи MAIL_TO.
+Відповіді сервісу: `200` надіслано (листом або в Telegram), `400` помилка в полях або спам, `403` чужий сайт, `429` забагато заявок, `502` не прийняли ні SMTP, ні Telegram (дивись журнал), `503` не налаштовано ні SMTP, ні Telegram.
 
 ## Тернопільський сайт і GitHub Pages
 
@@ -64,6 +65,7 @@ curl -s http://127.0.0.1:8787/api/mail/health            # {"ok":true,"configure
 | Файл | Що це |
 |---|---|
 | `mailer/server.mjs` | HTTP-сервіс і відправка через nodemailer |
+| `mailer/telegram.mjs` | відправка в Telegram |
 | `mailer/lib.mjs` | перевірка полів, текст листа, ліміти |
 | `mailer/test/` | тести (`cd mailer && npm ci && npm test`), з тестовим SMTP-сервером |
 | `deploy/mail.env.example` | шаблон `/etc/cooperandhunter-mail.env` |
