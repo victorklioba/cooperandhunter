@@ -112,7 +112,7 @@ fi
 
 if [[ ! -f "$ADMIN_ENV" ]]; then
   # Шаблон без токена і користувачів; їх вписують вручну (див. docs/ADMIN.md). З цим файлом deploy.sh ставить адмінку.
-  sed -e "s#^ORIGIN=https://cooperandhunter.lviv.ua,#ORIGIN=https://$DOMAIN,#" "$SRC/admin.env.example" > "$ADMIN_ENV"
+  sed -e "s#^ORIGIN=.*#ORIGIN=https://$DOMAIN#" "$SRC/admin.env.example" > "$ADMIN_ENV"
   chown root:root "$ADMIN_ENV"
   chmod 600 "$ADMIN_ENV"
   echo "Створено $ADMIN_ENV: для адмінки впиши GITHUB_TOKEN і ADMIN_USERS (docs/ADMIN.md)"
@@ -121,14 +121,9 @@ else
   for key in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ADMIN_EMAILS; do
     grep -qE "^${key}=" "$ADMIN_ENV" || echo "${key}=" >> "$ADMIN_ENV"
   done
-  # Адмінка тепер відкривається і на тернопільському домені
-  # (будь-який наявний рядок ORIGIN без Тернополя доповнюємо, без рядка дописуємо обидва домени)
-  if ! grep -qE "^ORIGIN=" "$ADMIN_ENV"; then
-    echo "ORIGIN=https://$DOMAIN,https://cooperandhunter.ternopil.ua" >> "$ADMIN_ENV"
-  elif ! grep -qE "^ORIGIN=.*https://cooperandhunter\.ternopil\.ua" "$ADMIN_ENV"; then
-    sed -i -E "s#^(ORIGIN=.*[^,[:space:]])[[:space:]]*\$#\1,https://cooperandhunter.ternopil.ua#" "$ADMIN_ENV"
-    echo "ORIGIN доповнено тернопільським доменом: перезапусти адмінку (systemctl restart cooperandhunter-admin)"
-  fi
+  # Адмінка відкривається лише на львівському домені: прибираємо тернопільський, який дописувала старіша версія
+  grep -qE "^ORIGIN=" "$ADMIN_ENV" || echo "ORIGIN=https://$DOMAIN" >> "$ADMIN_ENV"
+  sed -i -E '/^ORIGIN=.*cooperandhunter\.lviv\.ua/ s#,[[:space:]]*https://cooperandhunter\.ternopil\.ua/?##; /^ORIGIN=.*cooperandhunter\.lviv\.ua/ s#=https://cooperandhunter\.ternopil\.ua/?,[[:space:]]*#=#' "$ADMIN_ENV"
   echo "$ADMIN_ENV вже існує, значення не чіпаю"
 fi
 
